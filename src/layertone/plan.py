@@ -274,17 +274,17 @@ def edge_mask(rgb, strength=0.12):
 
 
 
-def limit_relief(n, plan, px, slope=1.5, keep=0.6):
+def limit_relief(n, plan, px, slope=1.0, keep=0.35):
     """Tame fins and cliffs. Height = brightness, so a 0.2-0.4 mm bright veil
     strand or leaf speck becomes a 1.5 mm fin and a bright fold next to a
     dimmer one a sheer wall: both look odd at an angle. White filament is
-    nearly opaque after a few layers (0.6 mm of Jade White already lets
-    through under a fifth of the black), so the top of a tall step adds
-    little colour seen from the front.
+    nearly opaque after a few layers, so the top of a tall step adds little
+    colour seen from the front (on the wedding photo, slope 1 / keep 0.35
+    moved mean lightness by 0.3 L and colour error from 10.20 to 10.45 dE).
 
     Every pixel keeps its height up to `keep` mm above the first swap, so
     outlines and thin lines stay crisp and bright. Above that, no pixel may
-    rise more than `slope` mm per mm above any neighbour (1.5 = 56 degrees):
+    rise more than `slope` mm per mm above any neighbour (1 = 45 degrees):
     fins are cut down, cliffs become steep ramps. Only lowers, never raises.
     slope 0 = off."""
     if not slope or slope <= 0 or not plan.swaps:

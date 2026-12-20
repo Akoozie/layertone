@@ -184,7 +184,7 @@ def backing_mm(mm):
 
 
 def render(rgb, filaments, base_layers=5, max_layers=17, clean=3, thin=0, dither_block=0, swaps=None,
-           backing=0.0, frame=0, frame_style="flat", px=None, slope=1.5):
+           backing=0.0, frame=0, frame_style="flat", px=None, slope=1.0):
     """clean: despeckle window in pixels (3 = drop lone pixels, 5 = blobs up to
     ~2x2; 0/1 = off). dither_block > 0: dither between layers in blocks of that many pixels
     (2 = 0.4 mm at 0.2 mm pixels, one nozzle line), keeping outlines sharp.

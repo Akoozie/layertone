@@ -206,7 +206,7 @@ Bug reports and print photos are welcome in [Issues](https://github.com/Akoozie/
   colours get to the picture (CIE colour difference), and keeps the best one.
 - **Heights:** every pixel gets the stack height whose predicted colour is nearest, then specks too
   small to print are cleaned up. Thin bright details (a veil strand, a speck of light) would come out
-  as tall fins, so above the first 0.6 mm of the top filament no pixel may rise more than 1.5 mm per
+  as tall fins, so above the first 0.35 mm of the top filament no pixel may rise more than 1 mm per
   mm above its neighbours (**Tame spikes**, `--slope`, 0 = off). The top filament is nearly opaque by
   then, so the colour seen from the front hardly changes. Then the surface is turned into a light mesh.
 - **Export:** the mesh goes into a Bambu Studio project template with the filament changes placed at

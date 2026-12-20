@@ -36,9 +36,9 @@ def main(argv=None):
     p.add_argument("--colours", type=int, default=0, help="reduce the picture to this many colours first (0 = off)")
     p.add_argument("--speck", type=float, default=0.6, metavar="MM",
                    help="remove height specks smaller than this (0.6 = lone pixels, 0 = off)")
-    p.add_argument("--slope", type=float, default=1.5,
+    p.add_argument("--slope", type=float, default=1.0,
                    help="tame spikes: thin bright details may rise at most this many mm per mm above their "
-                        "surroundings, once past 0.6 mm of the top filament (1.5 = 56 degrees, 0 = off)")
+                        "surroundings, once past 0.35 mm of the top filament (1 = 45 degrees, 0 = off)")
     p.add_argument("--dither", type=float, default=0, metavar="MM",
                    help="dither between layers in dots of this size (0.4 = one nozzle line; 0 = off)")
     p.add_argument("--swaps", help="set the swap layers by hand, e.g. 5,9 (layer 0 = first layer)")
