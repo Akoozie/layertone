@@ -710,6 +710,10 @@ you@example.com</textarea>
           <div class="flabel"><label for="speck">Remove specks</label><output id="speckV"></output></div>
           <input id="speck" type="range" min="0" max="1.4" step="0.2" value="0.6">
         </div>
+        <div class="field" title="Thin bright details (veil strands, specks, lace) can come out as tall fins that look odd at an angle. This cuts them down to a steep ramp once past 0.6 mm of the top filament, which barely changes the colour seen from the front.">
+          <div class="flabel"><label for="slope">Tame spikes</label><output id="slopeV"></output></div>
+          <input id="slope" type="range" min="0" max="3" step="0.5" value="1.5">
+        </div>
       </details>
 
       <details class="sec layersOnly">
@@ -834,7 +838,7 @@ let last = null, lastPrint = null, cutAtTop = true;  // last preview; the layer 
 async function init() {
   lib = await (await fetch("/api/filaments")).json();
   fillStack(["black", "jade_white", "", ""]);
-  for (const id of ["width", "base", "top", "backing", "frame", "brightness", "contrast", "detail", "dither", "thin", "smooth", "colours", "speck",
+  for (const id of ["width", "base", "top", "backing", "frame", "brightness", "contrast", "detail", "dither", "thin", "smooth", "colours", "speck", "slope",
                     "cardLines", "cardQr", "cardBorder", "cardCopies"]) $(id).oninput = () => { labels(); schedule(); };
   for (const id of CARD_SELECTS.concat(["cardPicture", "cardRule", "cardFinish"])) $(id).onchange = () => { labels(); schedule(); };
   $("stand").onchange = $("standFil").onchange = $("wall").onchange = $("join").onchange = $("frameStyle").onchange = () => { labels(); schedule(); };
@@ -1061,6 +1065,7 @@ function labels() {
   $("smoothV").textContent = +$("smooth").value ? `${(+$("smooth").value).toFixed(1)} mm` : "Off";
   $("coloursV").textContent = +$("colours").value ? `${$("colours").value} colours` : "Off";
   $("speckV").textContent = +$("speck").value ? `under ${(+$("speck").value).toFixed(1)} mm` : "Off";
+  $("slopeV").textContent = +$("slope").value ? `max ${Math.round(Math.atan(+$("slope").value) * 180 / Math.PI)}°` : "Off";
   $("ditherV").textContent = +$("dither").value ? `${(+$("dither").value).toFixed(1)} mm dots` : "Off";
   $("thinV").textContent = +$("thin").value ? `${$("thin").value} × 0.04 mm` : "Off";
   document.querySelectorAll("input[type=range]").forEach(fill);
@@ -1071,7 +1076,7 @@ function settings() {
   return { image: imageId, stack, crop, flat, flat_layers: +$("top").value, width: +$("width").value, base_layers: +$("base").value,
            max_layers: +$("top").value, brightness: +$("brightness").value, contrast: +$("contrast").value,
            swaps: manualSwaps, detail: +$("detail").value, dither: +$("dither").value,
-           smooth: +$("smooth").value, colours: +$("colours").value, speck: +$("speck").value, thin: +$("thin").value,
+           smooth: +$("smooth").value, colours: +$("colours").value, speck: +$("speck").value, slope: +$("slope").value, thin: +$("thin").value,
            backing: +$("backing").value, frame: +$("frame").value, frame_style: $("frameStyle").value, title: $("title").value,
            wall: $("mode").value === "layers" ? $("wall").value : "off", join: $("join").value,
            stand: $("mode").value === "card" || $("wall").value !== "off" ? "none" : $("stand").value, stand_filament: $("standFil").value,
@@ -1796,7 +1801,7 @@ $("libFile").onchange = async e => {
 };
 
 // ---- Projects: the edited picture plus every setting, in one .json file ----
-const CONTROLS = ["width", "base", "top", "backing", "frame", "frameStyle", "brightness", "contrast", "detail", "dither", "thin", "smooth", "colours", "speck", "title",
+const CONTROLS = ["width", "base", "top", "backing", "frame", "frameStyle", "brightness", "contrast", "detail", "dither", "thin", "smooth", "colours", "speck", "slope", "title",
                   "mode", "stand", "standFil", "wall", "join", "cardLines", "cardQr", "cardFace", "cardInk", "cardAccent", "cardPicture", "cardBorder", "cardCopies", "cardFinish"];
 $("saveProj").onclick = () => {
   const p = { layertone_project: 1, image: work.toDataURL("image/jpeg", 0.92), stack: stackKeys(), crop, swaps: manualSwaps,

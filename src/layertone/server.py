@@ -80,6 +80,7 @@ def _thick(q, px):
         "frame": round(float(q.get("frame", 0)) / px),
         "frame_style": q.get("frame_style", "flat"),
         "px": px,
+        "slope": float(q.get("slope", 1.5)),
     }
 
 

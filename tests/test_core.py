@@ -692,3 +692,34 @@ def test_prime_tower_is_switched_off_only_when_the_print_would_sit_under_it(tmp_
 
     assert tower(5.0) == "1"     # 100 mm square clears the tower at the back left
     assert tower(11.0) == "0"    # 220 mm square would print under it
+
+
+def test_limit_relief_tames_fins_and_cliffs_only():
+    from layertone.plan import limit_relief
+    plan = Plan(pick(["black", "jade_white"]), [5], 5, 25, 0.2, 0.08)
+    z = lambda k: float(plan.z_top(k))
+    n = np.full((30, 30), 5)                  # black background
+    n[3, 2:28] = 25                           # a 1-pixel bright strand at full height
+    n[10:28, 2:14] = 25                       # a wide bright area
+    n[10:28, 14:28] = 15                      # next to a dimmer one: a 0.8 mm cliff
+    out = limit_relief(n, plan, 0.2, slope=1.5, keep=0.6)
+    assert (out <= n).all() and out.min() >= plan.base_layers          # only ever lowers
+    assert (out == limit_relief(out, plan, 0.2, slope=1.5, keep=0.6)).all()   # stable
+    strand = z(out[3, 15]) - z(5)
+    assert 0.55 <= strand <= 0.6 + 1e-6                                 # 1.6 mm fin -> 0.6 mm, still bright
+    assert (out[15:23, 7:9] == 25).all()                                # the wide area's middle is untouched
+    step = np.abs(np.diff(plan.z_top(out[18, 8:20])))
+    assert step.max() <= 1.5 * 0.2 + 0.08 + 1e-6                       # the cliff became a ramp
+    assert (out[12:26, 16:26] == 15).all()                              # the dim side is not raised or cut
+    assert (limit_relief(n, plan, 0.2, slope=0) == n).all()            # 0 = off
+
+
+def test_render_slope_default_cuts_fins_and_can_be_off():
+    from layertone.pipeline import render
+    rgb = np.zeros((20, 40, 3))
+    rgb[5, 2:38] = 1.0                                                 # a thin white line on black
+    fils = pick(["black", "jade_white"])
+    on = render(rgb, fils, 5, 25, clean=0, px=0.2)
+    off = render(rgb, fils, 5, 25, clean=0, px=0.2, slope=0)
+    assert off.z().max() - on.z().max() >= 0.8
+    assert (on.heights[5, 2:38] > on.heights[0, 0]).all()             # the line is still there

@@ -271,3 +271,41 @@ def edge_mask(rgb, strength=0.12):
     gx = np.abs(np.diff(L, axis=1, append=L[:, -1:]))
     gy = np.abs(np.diff(L, axis=0, append=L[-1:, :]))
     return np.maximum(gx, gy) > strength
+
+
+
+def limit_relief(n, plan, px, slope=1.5, keep=0.6):
+    """Tame fins and cliffs. Height = brightness, so a 0.2-0.4 mm bright veil
+    strand or leaf speck becomes a 1.5 mm fin and a bright fold next to a
+    dimmer one a sheer wall: both look odd at an angle. White filament is
+    nearly opaque after a few layers (0.6 mm of Jade White already lets
+    through under a fifth of the black), so the top of a tall step adds
+    little colour seen from the front.
+
+    Every pixel keeps its height up to `keep` mm above the first swap, so
+    outlines and thin lines stay crisp and bright. Above that, no pixel may
+    rise more than `slope` mm per mm above any neighbour (1.5 = 56 degrees):
+    fins are cut down, cliffs become steep ramps. Only lowers, never raises.
+    slope 0 = off."""
+    if not slope or slope <= 0 or not plan.swaps:
+        return n
+    ztab = plan.z_top(np.arange(1, plan.max_layers + 1))      # z of each layer count
+    z = ztab[n - 1]
+    floor = min(float(ztab[plan.swaps[0]]) - plan.thickness()[plan.swaps[0]] + keep, float(ztab[-1]))
+    # cone erosion (chamfer distance), iterated to a fixed point: z(p) <= z(q) + slope * |p - q|,
+    # except that nothing is cut below `floor`
+    keep_z = np.minimum(z, floor)
+    c = z.copy()
+    st, sd = slope * px, slope * px * 2 ** 0.5
+    h, w = c.shape
+    for _ in range(4 * (int(np.ceil((z.max() - z.min()) / st)) + 2)):
+        p = np.pad(c, 1, mode="edge")
+        nb = np.minimum.reduce([p[1:h + 1, 0:w] + st, p[1:h + 1, 2:] + st, p[0:h, 1:w + 1] + st, p[2:, 1:w + 1] + st,
+                                p[0:h, 0:w] + sd, p[0:h, 2:] + sd, p[2:, 0:w] + sd, p[2:, 2:] + sd])
+        new = np.maximum(np.minimum(c, nb), keep_z)
+        k = np.maximum(np.searchsorted(ztab, new + 1e-6, side="right"), plan.base_layers)  # snap down to a layer
+        new = ztab[k - 1]
+        if np.array_equal(new, c):
+            break
+        c = new
+    return np.minimum(n, k)

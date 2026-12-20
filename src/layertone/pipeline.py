@@ -5,7 +5,7 @@ from PIL import Image, ImageFilter, ImageOps
 
 from .mesh import heightfield_mesh, mask_mesh
 from .optics import srgb_to_lab, stack_colours
-from .plan import Plan, best_plan, despeckle, dither, edge_mask, fractional_heights, heights
+from .plan import Plan, best_plan, despeckle, dither, edge_mask, fractional_heights, heights, limit_relief
 from .threemf import write_3mf, write_flat_3mf
 
 
@@ -184,14 +184,16 @@ def backing_mm(mm):
 
 
 def render(rgb, filaments, base_layers=5, max_layers=17, clean=3, thin=0, dither_block=0, swaps=None,
-           backing=0.0, frame=0, frame_style="flat", px=None):
+           backing=0.0, frame=0, frame_style="flat", px=None, slope=1.5):
     """clean: despeckle window in pixels (3 = drop lone pixels, 5 = blobs up to
     ~2x2; 0/1 = off). dither_block > 0: dither between layers in blocks of that many pixels
     (2 = 0.4 mm at 0.2 mm pixels, one nozzle line), keeping outlines sharp.
     backing: mm of solid first filament under the picture, so the panel isn't
     paper-thin; it sits under the opaque base, so the colours don't change.
     frame: a raised border this many pixels wide, as tall as the tallest point.
-    frame_style: profile of the frame border (one of FRAME_STYLES)."""
+    frame_style: profile of the frame border (one of FRAME_STYLES).
+    slope: steepest rise (mm per mm) above the bright band kept at full height, so thin
+    bright details don't print as tall fins (see limit_relief); 0 = off."""
     if swaps is not None and len(swaps) != len(filaments) - 1:
         swaps = None                                  # stack changed; plan again
     if swaps and not all(base_layers <= a < b for a, b in zip(swaps, list(swaps[1:]) + [max_layers])):
@@ -205,6 +207,8 @@ def render(rgb, filaments, base_layers=5, max_layers=17, clean=3, thin=0, dither
         n = heights(rgb, plan)
         if clean and clean > 1:
             n = despeckle(n, int(clean))
+    if slope:
+        n = limit_relief(n, plan, px or 0.2, slope)
     if frame:
         f = int(frame)
         if f > 0:
