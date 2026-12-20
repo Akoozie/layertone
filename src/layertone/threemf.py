@@ -124,6 +124,19 @@ def write_flat_3mf(out, parts, preview, title, name="layertone.stl", template=TE
            extra=extra)
 
 
+TOWER_DEPTH = 50.0   # mm the prime tower (with brim) can reach behind wipe_tower_y; it grows with the purge volume
+
+
+def _tower_overlaps(d, w, h, bed=256.0):
+    """True if a w x h print centred on the bed would sit under the template's prime tower."""
+    if str(d.get("enable_prime_tower", "0")) != "1":
+        return False
+    first = lambda v: float(v[0] if isinstance(v, list) else v)
+    tx, ty, tw = first(d["wipe_tower_x"]), first(d["wipe_tower_y"]), first(d.get("prime_tower_width", "35"))
+    x0, x1, y0, y1 = (bed - w) / 2, (bed + w) / 2, (bed - h) / 2, (bed + h) / 2
+    return x0 < tx + tw and tx < x1 and y0 < ty + TOWER_DEPTH and ty < y1
+
+
 def _write(out, parts, fils, codes, desc, preview, title, name, template, ranges=(), layer_height=None, bed=None,
            extra=None, swapped_lanes=()):
     """fils: the project filaments (one per AMS lane). codes: [(top z, type, lane, colour, message, gcode)]
@@ -202,6 +215,8 @@ def _write(out, parts, fils, codes, desc, preview, title, name, template, ranges
             thinnest = min((h for _, _, h in ranges), default=0.08)
             if thinnest < 0.08:
                 d["min_layer_height"] = [f"{thinnest:g}"]   # the A1 0.4 profile stops at 0.08
+            if _tower_overlaps(d, hi[0] - lo[0], hi[1] - lo[1]):
+                d["enable_prime_tower"] = "0"   # else Bambu fails slicing with "G-code conflicts"; the A1 flushes to its chute
             d.update(extra or {})
             data = json.dumps(d, indent=4).encode()
         elif n.endswith(".png"):           # plate images and the project thumbnails (Auxiliaries/)

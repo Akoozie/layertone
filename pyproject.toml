@@ -14,7 +14,7 @@ classifiers = [
     "Operating System :: OS Independent",
     "Topic :: Multimedia :: Graphics :: 3D Modeling",
 ]
-dependencies = ["numpy", "pillow", "pydelatin", "resvg-py", "segno", "manifold3d", "scipy"]
+dependencies = ["numpy", "pillow", "pydelatin", "resvg-py", "segno", "manifold3d<4", "scipy"]
 
 [project.urls]
 Homepage = "https://github.com/Akoozie/layertone"

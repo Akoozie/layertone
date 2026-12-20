@@ -675,3 +675,20 @@ def test_bevel_and_cove_hit_hi_and_lo():
             assert outer == want_out, f"{style} at f={f} outer pixel {outer} != {want_out}"
             assert inner == want_in, f"{style} at f={f} inner pixel {inner} != {want_in}"
 
+
+
+def test_prime_tower_is_switched_off_only_when_the_print_would_sit_under_it(tmp_path):
+    import json, zipfile
+    import numpy as np
+    from layertone.filaments import pick
+    from layertone.pipeline import render, export_3mf
+    fils = pick(["black", "jade_white"])
+    rgb = np.repeat(np.linspace(0, 1, 20)[None, :, None], 3, 2).repeat(20, 0)
+
+    def tower(px):
+        out = tmp_path / f"t{px}.3mf"
+        export_3mf(out, render(rgb, fils), px, "t", "t.stl")
+        return json.loads(zipfile.ZipFile(out).read("Metadata/project_settings.config"))["enable_prime_tower"]
+
+    assert tower(5.0) == "1"     # 100 mm square clears the tower at the back left
+    assert tower(11.0) == "0"    # 220 mm square would print under it
