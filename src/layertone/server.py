@@ -20,7 +20,8 @@ from PIL import Image
 
 from .filaments import load_library, save_library
 from .optics import stack_colours
-from .pipeline import export_3mf, export_flat_3mf, fit, flat_paint, open_image, render
+from .names import disposition, safe_name
+from .pipeline import bed_warning, export_3mf, export_flat_3mf, fit, flat_paint, open_image, render
 
 PAGE = Path(__file__).with_name("static") / "index.html"
 PREVIEW_PX_WIDE = 320           # preview resolution; export uses the real px
@@ -38,7 +39,7 @@ def _settings(q):
         raise ValueError("Pick at least one filament")
     from .suggest import stack_filaments
     from .spools import check_stack
-    fils = stack_filaments(q["stack"])
+    fils = stack_filaments(q["stack"], q.get("extra"))
     if q.get("flat") and len(fils) > 4:
         raise ValueError("Flat Paint uses one AMS slot per colour: 4 at most")
     if not q.get("card"):
@@ -49,7 +50,7 @@ def _settings(q):
 
 def _look(q):
     return (float(q.get("detail", 0)), float(q.get("brightness", 0)), float(q.get("contrast", 1)),
-            float(q.get("smooth", 0)), int(q.get("colours", 0)))
+            float(q.get("smooth", 0)), int(q.get("colours", 0)), bool(q.get("levels", True)) and not q.get("flat"))
 
 
 def _clean(q, px):
@@ -107,7 +108,7 @@ def preview(q):
         res = _flat(q, rgb, fils, px)
         h, w = res.labels.shape
         return {"preview": _png(res.preview()), "colour_error": round(res.error(rgb), 1),
-                "size_mm": [round(w * px, 1), round(h * px, 1)], "top_mm": round(res.top_z, 2), "flat": True,
+                "size_mm": [round(w * px, 1), round(h * px, 1)], "top_mm": round(res.top_z, 2), "flat": True, "bed": bed_warning(w * px, h * px),
                 "corner_mm": 0,
                 "start": asdict(fils[0]), "swaps": [], "thin_range": None,
                 "parts": [asdict(f) for k, f in enumerate(fils) if (res.labels == k).any()],
@@ -141,6 +142,7 @@ def preview(q):
         "wall": wall,
         "colour_error": round(float(res.error), 1),
         "size_mm": [round(w * px, 1), round(h * px, 1)],
+        "bed": None if wall else bed_warning(w * px, h * px, float(q.get("frame", 0))),
         "top_mm": round(float(res.z().max()), 2),
         "start": asdict(fils[0]),
         "swaps": [{"z": z, "layer": l, **asdict(f)} for z, l, f in zip(res.plan.swap_z(), res.plan.swaps, fils[1:])],
@@ -363,7 +365,7 @@ class Handler(BaseHTTPRequestHandler):
                 data, name = (export if self.path == "/api/export" else stand)(json.loads(body))
                 zipped = name.endswith(".zip")
                 self._send(data, "application/zip" if zipped else "application/vnd.ms-package.3dmanufacturing-3dmodel+xml",
-                           extra={"Content-Disposition": f'attachment; filename="{name if zipped else name + ".3mf"}"'})
+                           extra={"Content-Disposition": disposition(safe_name(name[:-4]) + ".zip" if zipped else safe_name(name) + ".3mf")})
             else:
                 self._send(b"not found", "text/plain", 404)
         except KeyError:

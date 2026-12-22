@@ -8,16 +8,15 @@ Find the first bar you can't tell apart from the rail, then:
 
     layertone-swatch --matched 14 --filament jade_white
 
-turns that bar number into a TD and saves it in filaments.json.
+turns that bar number into a TD and saves it in your filament list.
 """
 import argparse
-import json
-from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from .filaments import LIBRARY, pick
+from .filaments import library_path, load_library, pick, save_library
 from .mesh import write_stl
+from .names import out_base, with_ext
 from .optics import TD_SCALE
 from .pipeline import Result, export_3mf
 from .plan import Plan
@@ -63,20 +62,24 @@ def main(argv=None):
         td = td_from_match(a.matched)
         print(f"bar {a.matched} = {a.matched * STEP * 0.08:.2f} mm of filament: TD about {td}")
         if a.filament:
-            data = json.loads(LIBRARY.read_text())
-            data[a.filament]["td"] = td
-            LIBRARY.write_text(json.dumps(data, indent=2) + "\n")
-            print(f"saved TD {td} for {a.filament} in {LIBRARY}")
+            pick([a.filament])                      # a clear message for an unknown name
+            lib = {k: {"name": f.name, "hex": f.hex, "td": f.td, "slot": f.slot} for k, f in load_library().items()}
+            lib[a.filament]["td"] = td
+            try:
+                save_library(lib)
+            except ValueError as e:
+                raise SystemExit(str(e))
+            print(f"saved TD {td} for {a.filament} in {library_path()}")
         return
 
     base, top = pick(a.stack.split(","))
     plan, n = swatch(base, top, a.bars)
     res = Result(plan, 0.0, n)
-    out = Path(a.out)
-    verts, faces = export_3mf(out.with_suffix(".3mf"), res, PX, f"TD swatch {top.name} on {base.name}",
-                              out.with_suffix(".stl").name)
-    write_stl(out.with_suffix(".stl"), verts, faces)
-    res.preview().resize((n.shape[1] * 2, n.shape[0] * 2), Image.NEAREST).save(out.with_suffix(".png"))
+    out = out_base(a.out)
+    verts, faces = export_3mf(with_ext(out, ".3mf"), res, PX, f"TD swatch {top.name} on {base.name}",
+                              with_ext(out, ".stl").name)
+    write_stl(with_ext(out, ".stl"), verts, faces)
+    res.preview().resize((n.shape[1] * 2, n.shape[0] * 2), Image.NEAREST).save(with_ext(out, ".png"))
     h, w = n.shape
     print(f"wrote {out}.3mf: {w * PX:.0f} x {h * PX:.0f} mm, bars of 0..{a.bars * STEP} layers of {top.name}, "
           f"rail {RAIL_LAYERS} layers")

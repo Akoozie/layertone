@@ -1,9 +1,25 @@
 """Filament library: colour, transmission distance (TD) and AMS slot."""
 from dataclasses import dataclass
 import json
+import os
+import sys
 from pathlib import Path
 
-LIBRARY = Path(__file__).with_name("filaments.json")
+BUNDLED = Path(__file__).with_name("filaments.json")      # the starting list, replaced by every upgrade
+
+
+def library_path():
+    """Your own filament list, outside the package so an upgrade can't reset it.
+    $LAYERTONE_FILAMENTS picks another file."""
+    if os.environ.get("LAYERTONE_FILAMENTS"):
+        return Path(os.environ["LAYERTONE_FILAMENTS"])
+    if sys.platform == "win32":
+        base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming")
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return base / "layertone" / "filaments.json"
 
 
 @dataclass(frozen=True)
@@ -20,12 +36,14 @@ class Filament:
         return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
 
 
-def load_library(path=LIBRARY):
-    data = json.loads(Path(path).read_text())
+def load_library(path=None):
+    """Your list, or the bundled one until you save a change."""
+    path = Path(path) if path else library_path()
+    data = json.loads((path if path.exists() else BUNDLED).read_text(encoding="utf-8"))
     return {k: Filament(key=k, **v) for k, v in data.items()}
 
 
-def save_library(entries, path=LIBRARY):
+def save_library(entries, path=None):
     """Check and write the whole library. entries: key -> {name, hex, td, slot}."""
     clean = {}
     for k, v in entries.items():
@@ -39,7 +57,12 @@ def save_library(entries, path=LIBRARY):
         clean[k] = {"name": str(v["name"]).strip() or k, "hex": h.upper(), "td": td, "slot": slot}
     if not clean:
         raise ValueError("keep at least one filament")
-    Path(path).write_text("{\n" + ",\n".join(f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in clean.items()) + "\n}\n")
+    path = Path(path) if path else library_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")        # whole file or nothing, even if the PC stops here
+    tmp.write_text("{\n" + ",\n".join(f'  {json.dumps(k)}: {json.dumps(v)}' for k, v in clean.items()) + "\n}\n",
+                   encoding="utf-8")
+    os.replace(tmp, path)
     return load_library(path)
 
 

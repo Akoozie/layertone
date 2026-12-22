@@ -62,9 +62,10 @@ def main(argv=None):
     a = p.parse_args(argv)
     fils = pick(a.stack.split(","))
     res, levels = board(fils, [int(x) for x in a.swaps.split(",")] if a.swaps else None, a.base_layers, a.max_layers)
-    out = Path(a.out)
-    export_3mf(out.with_suffix(".3mf"), res, PX, out.name, out.with_suffix(".stl").name)
-    chart(res, levels).save(out.with_suffix(".png"))
+    from .names import out_base, with_ext
+    out = out_base(a.out)
+    export_3mf(with_ext(out, ".3mf"), res, PX, out.name, with_ext(out, ".stl").name)
+    chart(res, levels).save(with_ext(out, ".png"))
     h, w = res.heights.shape
     print(f"wrote {out}.3mf and {out}.png (the chart): {w * PX:.0f} x {h * PX:.0f} mm, {len(levels)} tiles")
     for zz, f in zip(res.plan.swap_z(), fils[1:]):

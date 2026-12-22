@@ -172,11 +172,12 @@ def write_stand_3mf(out, verts, faces, filament="jade_white", preview=None, titl
 def export_stand(out, width, height, thick, style="plain", filament="jade_white", stl=True):
     """Write <out>.3mf (and <out>.stl). Returns (verts, faces)."""
     from .mesh import write_stl
-    out = Path(out)
+    from .names import out_base, with_ext
+    out = out_base(out)
     verts, faces = make_stand(width, height, thick, style)
-    write_stand_3mf(out.with_suffix(".3mf"), verts, faces, filament, title=f"{out.name} ({style} stand)")
+    write_stand_3mf(with_ext(out, ".3mf"), verts, faces, filament, title=f"{out.name} ({style} stand)")
     if stl:
-        write_stl(out.with_suffix(".stl"), verts, faces)
+        write_stl(with_ext(out, ".stl"), verts, faces)
     return verts, faces
 
 

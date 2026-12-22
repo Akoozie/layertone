@@ -171,8 +171,10 @@ Run any of them with `--help` for every option.
 ## Get the colours right
 
 The preview depends on each filament's **TD** (transmission distance: how thick a layer has to be
-before it hides what is under it). The values in `src/layertone/filaments.json` come from maker tables
-or are estimates. To measure your own:
+before it hides what is under it). The starting values come from maker tables
+or are estimates. Changes you save live in your own filament list, which upgrades leave alone:
+`%APPDATA%\layertone\filaments.json` on Windows, `~/.config/layertone/filaments.json` on Linux,
+`~/Library/Application Support/layertone/filaments.json` on a Mac. To measure your own:
 
 1. `layertone-swatch --stack black,jade_white` and print it.
 2. Find the first bar you can't tell apart from the reference rail.

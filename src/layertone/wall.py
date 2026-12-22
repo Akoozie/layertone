@@ -355,6 +355,8 @@ def export_wall(out_dir, result, px, cols, rows, join="magnets", title="layerton
         raise ValueError(f"Unknown join {join!r}: use one of {', '.join(JOINS)}")
     from .stand import write_stand_3mf
     from .threemf import write_3mf
+    from .names import safe_name
+    title = safe_name(title)                # it becomes part of every file name
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     plan = result.plan
@@ -400,6 +402,8 @@ def export_wall(out_dir, result, px, cols, rows, join="magnets", title="layerton
 def wall_zip(result, px, cols, rows, join, title, mask=None):
     """The whole wall as zip bytes, for the page."""
     import tempfile
+    from .names import safe_name
+    title = safe_name(title)
     with tempfile.TemporaryDirectory() as d:
         export_wall(d, result, px, cols, rows, join, title, mask=mask)
         return (Path(d) / f"{title}_wall.zip").read_bytes()

@@ -37,11 +37,15 @@ def candidates():
     return out
 
 
-def stack_filaments(keys):
+def stack_filaments(keys, extra=None):
     """Filaments for a Stack given by key: your library first, then the catalogue,
     so a suggested set can be previewed before you own it. Catalogue filaments
-    get the AMS slots the rest of the Stack leaves free."""
+    get the AMS slots the rest of the Stack leaves free. extra: key -> {name, hex, td}
+    for filaments in neither, such as those saved in somebody else's project."""
     lib, cands = load_library(), candidates()
+    for k, v in (extra or {}).items():
+        if k not in cands:
+            cands[k] = (Filament(key=k, name=str(v["name"]), hex=str(v["hex"]), td=float(v["td"]), slot=0), False)
     missing = [k for k in keys if k not in cands]
     if missing:
         raise ValueError(f"unknown filament(s) {missing}")

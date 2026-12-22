@@ -56,9 +56,39 @@ def reduce_colours(rgb, k, iters=8):
     return out[pix].reshape(rgb.shape)
 
 
-def fit(img, width_mm, px, crop=None, detail=0.0, brightness=0.0, contrast=1.0, smooth=0.0, colours=0):
+def auto_levels(img, cutoff=0.5):
+    """Stretch the brightness to full range. Red, green and blue move together, so
+    colours stay what they are (a stretch per channel turned a red logo black, and
+    scaling all three made a blue cast bluer). The dark end is the darkest channel,
+    so no colour is pushed into black."""
+    a = np.asarray(img, dtype=np.float64)
+    y = a @ (0.299, 0.587, 0.114)
+    lo, hi = np.percentile(a, cutoff), np.percentile(y, 100 - cutoff)
+    if hi - lo < 1:
+        return img
+    shift = (y - lo) * 255 / (hi - lo) - y
+    return Image.fromarray(np.clip(a + shift[..., None], 0, 255).round().astype(np.uint8))
+
+
+BED_MM = 256.0          # A1
+
+
+def bed_warning(w, h, frame=0.0):
+    """None if a w x h mm print (frame included) fits the bed, else its text and the
+    picture width that fits."""
+    if max(w, h) <= BED_MM:
+        return None
+    pw, ph = w - 2 * frame, h - 2 * frame
+    room = BED_MM - 2 - 2 * frame               # 2 mm for rounding to whole pixels
+    return {"text": f"{w:.0f} x {h:.0f} mm does not fit the A1 bed ({BED_MM:.0f} x {BED_MM:.0f} mm).",
+            "fit_width": max(1, int(pw * min(room / pw, room / ph)))}
+
+
+def fit(img, width_mm, px, crop=None, detail=0.0, brightness=0.0, contrast=1.0, smooth=0.0, colours=0,
+        levels=True):
     """Crop, scale to one pixel per `px` mm and stretch contrast. Returns floats 0..1.
 
+    levels: stretch to full black and white first (auto_levels).
     detail 0..1 boosts local contrast (a wide unsharp mask, ~8 mm on the print)
     and then sharpens edges, done at print scale so it means the same at any size.
     smooth (mm) median-filters away grain and printed-photo dither dots first;
@@ -68,7 +98,9 @@ def fit(img, width_mm, px, crop=None, detail=0.0, brightness=0.0, contrast=1.0, 
         img = img.crop(tuple(crop))
     nx = max(2, int(round(width_mm / px)))
     ny = max(2, int(round(nx * img.height / img.width)))
-    img = ImageOps.autocontrast(img.resize((nx, ny), Image.LANCZOS), cutoff=0.5)
+    img = img.resize((nx, ny), Image.LANCZOS)
+    if levels:
+        img = auto_levels(img)
     if smooth > 0:
         img = img.filter(ImageFilter.MedianFilter(2 * max(1, round(smooth / px / 2)) + 1))
     if detail > 0:

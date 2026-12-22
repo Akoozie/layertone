@@ -606,15 +606,16 @@ def main(argv=None):
         card = make_card(engraved(spec, not a.light_top) if finish == "engrave" else spec)
     relief = finish != "inlay"
     card = card if relief else inlay_card(card)
-    out = Path(a.out)
-    card.preview().save(out.with_suffix(".png"))
+    from .names import out_base, with_ext
+    out = out_base(a.out)
+    card.preview().save(with_ext(out, ".png"))
     if a.photo:
         from .photo import photo
         photo(card, out_w=1600).save(out.with_name(out.name + "_photo.png"))
     if relief:
-        tris = export_card_3mf(out.with_suffix(".3mf"), card, a.copies, out.name, out.with_suffix(".stl").name)
+        tris = export_card_3mf(with_ext(out, ".3mf"), card, a.copies, out.name, with_ext(out, ".stl").name)
     else:
-        tris = export_inlay_3mf(out.with_suffix(".3mf"), card, a.copies, out.name, out.with_suffix(".stl").name,
+        tris = export_inlay_3mf(with_ext(out, ".3mf"), card, a.copies, out.name, with_ext(out, ".stl").name,
                                 a.smooth_plate)
     print(f"wrote {out}.3mf ({a.copies} cards, {tris:,} triangles) and {out}.png")
     if relief:

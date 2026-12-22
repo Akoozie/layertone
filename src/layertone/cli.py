@@ -5,7 +5,8 @@ from PIL import Image
 import numpy as np
 
 from .mesh import write_stl
-from .pipeline import FRAME_STYLES, export_3mf, export_flat_3mf, fit, flat_paint, open_image, render
+from .names import out_base, with_ext
+from .pipeline import FRAME_STYLES, bed_warning, export_3mf, export_flat_3mf, fit, flat_paint, open_image, render
 
 
 def main(argv=None):
@@ -33,6 +34,8 @@ def main(argv=None):
     p.add_argument("--contrast", type=float, default=1.0, help="0.5..2, 1 = unchanged")
     p.add_argument("--smooth", type=float, default=0, metavar="MM",
                    help="median-filter grain and print dots up to this size first (0 = off)")
+    p.add_argument("--no-levels", action="store_true",
+                   help="keep the picture's own black and white points (Flat Paint always does)")
     p.add_argument("--colours", type=int, default=0, help="reduce the picture to this many colours first (0 = off)")
     p.add_argument("--speck", type=float, default=0.6, metavar="MM",
                    help="remove height specks smaller than this (0.6 = lone pixels, 0 = off)")
@@ -78,7 +81,8 @@ def main(argv=None):
     if a.restore_faces:
         from .faces import restore_faces
         img = restore_faces(img)
-    rgb = fit(img, a.width, a.px, a.crop, a.detail, a.brightness, a.contrast, a.smooth, a.colours)
+    rgb = fit(img, a.width, a.px, a.crop, a.detail, a.brightness, a.contrast, a.smooth, a.colours,
+              levels=not (a.no_levels or a.flat))
     if a.suggest_set:
         from .suggest import describe_sets, suggest_set
         for line in describe_sets(suggest_set(rgb, a.base_layers, a.max_layers, most=a.most)):
@@ -95,16 +99,17 @@ def main(argv=None):
             print("  no single filament makes it better")
         return
     if a.flat:
-        out = Path(a.out or Path(a.image).with_suffix("").as_posix() + "_flat")
+        out = out_base(a.out or Path(a.image).with_suffix("").as_posix() + "_flat")
         res = flat_paint(rgb, fils, base_layers=0, paint_layers=max(1, round((a.flat - 0.2) / 0.08) + 1),
                          speck=2 * round(a.speck / a.px / 2) + 1 if a.speck else 1)
-        parts = export_flat_3mf(out.with_suffix(".3mf"), res, a.px, a.title or out.name, out.with_suffix(".stl").name)
+        parts = export_flat_3mf(with_ext(out, ".3mf"), res, a.px, a.title or out.name, with_ext(out, ".stl").name)
         prev = res.preview()
-        prev.resize((prev.width * 2, prev.height * 2), Image.NEAREST).save(out.with_suffix(".png"))
+        prev.resize((prev.width * 2, prev.height * 2), Image.NEAREST).save(with_ext(out, ".png"))
         print(f"wrote {out}.png/.3mf  Flat Paint, {res.top_z:.2f} mm tall, mean colour error dE {res.error(rgb):.1f}")
         for v, f, fil in parts:
             print(f"  {fil.name} (slot {fil.slot}): {len(f)} triangles")
         h, w = res.labels.shape
+        _warn_bed(w * a.px, h * a.px)
         _stand(a, out, w * a.px, h * a.px, res.top_z)
         return
     if a.wall:
@@ -120,7 +125,7 @@ def main(argv=None):
 
     corner = a.corner or res.corner
 
-    out = Path(a.out or Path(a.image).with_suffix("").as_posix() + "_layertone")
+    out = out_base(a.out or Path(a.image).with_suffix("").as_posix() + "_layertone")
     if a.wall:
         _wall(a, res, out, fils, corner=corner)
         return
@@ -128,17 +133,18 @@ def main(argv=None):
     if corner:
         from .card import outline
         mask = outline(z.shape, a.px, corner)
-    verts, faces = export_3mf(out.with_suffix(".3mf"), res, a.px,
-                              a.title or out.name, out.with_suffix(".stl").name, mask=mask)
-    write_stl(out.with_suffix(".stl"), verts, faces)
+    verts, faces = export_3mf(with_ext(out, ".3mf"), res, a.px,
+                              a.title or out.name, with_ext(out, ".stl").name, mask=mask)
+    write_stl(with_ext(out, ".stl"), verts, faces)
     prev = res.preview()
     if mask is not None:
         prev = Image.fromarray(np.where(mask[..., None], np.asarray(prev), 0).astype(np.uint8))
-    prev.resize((prev.width * 2, prev.height * 2), Image.NEAREST).save(out.with_suffix(".png"))
+    prev.resize((prev.width * 2, prev.height * 2), Image.NEAREST).save(with_ext(out, ".png"))
 
     h, w = z.shape
     print(f"wrote {out}.stl/.png/.3mf  {w * a.px:.1f} x {h * a.px:.1f} mm, "
           f"top {z.max():.2f} mm, {len(faces)} triangles, mean colour error dE {err:.1f}")
+    _warn_bed(w * a.px, h * a.px, a.frame)
     for line in print_plan(plan):
         print(line)
     if plan.backing_range():
@@ -148,6 +154,12 @@ def main(argv=None):
         lo, hi = plan.thin_range()
         print(f"layers from {lo:.2f} to {hi:.2f} mm are {plan.thin_h:g} mm (set in the 3MF)")
     _stand(a, out, w * a.px, h * a.px, float(z.max()))
+
+
+def _warn_bed(w, h, frame=0.0):
+    warn = bed_warning(w, h, frame)
+    if warn:
+        print(f"WARNING: {warn['text']} Use --width {warn['fit_width']} or --wall auto.")
 
 
 def print_plan(plan):

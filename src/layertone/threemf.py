@@ -17,6 +17,8 @@ import numpy as np
 from pathlib import Path
 from PIL import Image
 
+from .names import xml_attr as _attr
+
 TEMPLATE = Path(__file__).parent / "templates" / "a1_0.08.3mf"
 NOT_PER_FILAMENT = {"printable_area", "head_wrap_detect_zone"}    # 4-long lists that are corners, not filaments
 
@@ -106,10 +108,6 @@ def write_3mf(out, verts, faces, plan, preview, title, name="layertone.stl", tem
            swapped_lanes={c.lane for c in ld.changes})
 
 
-def _attr(text):
-    return text.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
-
-
 def write_flat_3mf(out, parts, preview, title, name="layertone.stl", template=TEMPLATE, layer_height=None, bed=None,
                    extra=None):
     """Flat Paint: one part per filament, each printed in its own filament.
@@ -164,8 +162,8 @@ def _write(out, parts, fils, codes, desc, preview, title, name, template, ranges
         elif n == "3D/3dmodel.model":
             s = data.decode()
             s = re.sub(r'<metadata name="(Title|Description)">.*?</metadata>\s*', "", s, flags=re.S)
-            s = s.replace("<resources>", f'<metadata name="Title">{title}</metadata>\n '
-                                         f'<metadata name="Description">{desc}</metadata>\n <resources>', 1)
+            s = s.replace("<resources>", f'<metadata name="Title">{_attr(title)}</metadata>\n '
+                                         f'<metadata name="Description">{_attr(desc)}</metadata>\n <resources>', 1)
             comp = re.search(r' *<component [^>]*/>\n', s).group(0)
             s = s.replace(comp, "".join(comp.replace('objectid="1"', f'objectid="{i}"')
                                         .replace("00010000-", f"{i:04x}0000-") for i in range(1, len(parts) + 1)))
@@ -180,13 +178,13 @@ def _write(out, parts, fils, codes, desc, preview, title, name, template, ranges
             for i, (_, f, fil) in enumerate(parts, 1):
                 p = part.replace('<part id="1"', f'<part id="{i}"').replace(
                     'source_volume_id" value="0"', f'source_volume_id" value="{i - 1}"')
-                p = re.sub(r'(key="name" value=")[^"]*', rf'\g<1>{fil.name if len(parts) > 1 else name}', p)
+                p = re.sub(r'(key="name" value=")[^"]*', lambda m: m[1] + _attr(fil.name if len(parts) > 1 else name), p)
                 p = re.sub(r'face_count="\d+"', f'face_count="{len(f)}"', p)
                 if len(parts) > 1:
                     p = p.replace('<metadata key="matrix"', f'<metadata key="extruder" value="{idx[fil.key]}"/>\n      <metadata key="matrix"', 1)
                 new_parts += p
             s = s.replace(part, new_parts)
-            s = re.sub(r'(<object id="\d+">\s*<metadata key="name" value=")[^"]*', rf'\g<1>{name}', s)
+            s = re.sub(r'(<object id="\d+">\s*<metadata key="name" value=")[^"]*', lambda m: m[1] + _attr(name), s)
             s = re.sub(r'(key="extruder" value=")\d+(?="/>\s*<metadata face_count)', rf'\g<1>{idx[fils[0].key]}', s)
             s = re.sub(r'(key="filament_maps" value=")[\d ]+', rf'\g<1>{" ".join(["1"] * len(order))}', s)
             s = re.sub(r'<metadata face_count="\d+"/>', f'<metadata face_count="{n_faces}"/>', s)
@@ -199,7 +197,7 @@ def _write(out, parts, fils, codes, desc, preview, title, name, template, ranges
         elif n == "Metadata/custom_gcode_per_layer.xml":
             lines = "".join(f'<layer top_z="{z:.2f}" type="{t}" extruder="{lane}" color="{c}" '
                             f'extra="{msg}" gcode="{g}"/>\n' for z, t, lane, c, msg, g in codes)
-            data = re.sub(rb'(<plate_info id="1"/>\n).*?(<mode )', b'\\g<1>' + lines.encode() + b'\\g<2>',
+            data = re.sub(rb'(<plate_info id="1"/>\n).*?(<mode )', lambda m: m[1] + lines.encode() + m[2],
                           data, flags=re.S)
         elif n == "Metadata/project_settings.config":
             d = json.loads(data)
