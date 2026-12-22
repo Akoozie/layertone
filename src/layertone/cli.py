@@ -10,6 +10,13 @@ from .pipeline import FRAME_STYLES, bed_warning, export_3mf, export_flat_3mf, fi
 
 
 def main(argv=None):
+    try:
+        _main(argv)
+    except (ValueError, OSError) as e:          # a bad setting or file: say so, no traceback
+        raise SystemExit(f"layertone: {e}")
+
+
+def _main(argv):
     p = argparse.ArgumentParser(prog="layertone", description=__doc__)
     p.add_argument("image")
     p.add_argument("--stack", default="black,jade_white",
@@ -69,6 +76,11 @@ def main(argv=None):
     p.add_argument("--out", help="output name without extension (default: <image>_layertone)")
     p.add_argument("--title", default=None)
     a = p.parse_args(argv)
+    for name, low in (("width", 1), ("px", 0.02), ("base_layers", 1), ("max_layers", 2)):
+        if getattr(a, name) < low:
+            p.error(f"--{name.replace('_', '-')} must be at least {low}")
+    if a.max_layers < a.base_layers:
+        p.error("--max-layers must be at least --base-layers")
 
     from .spools import check_stack
     from .suggest import stack_filaments
@@ -113,7 +125,8 @@ def main(argv=None):
         _stand(a, out, w * a.px, h * a.px, res.top_z)
         return
     if a.wall:
-        from .wall import wall_backing
+        from .wall import parse, wall_backing
+        parse(a.wall)                           # a typo should fail now, not after the planning
         a.backing = wall_backing(a.backing, a.join)
     res = render(rgb, fils, a.base_layers, a.max_layers, clean=2 * round(a.speck / a.px / 2) + 1 if a.speck else 0,
                  thin=a.thin,
@@ -179,9 +192,9 @@ def print_plan(plan):
 
 
 def _wall(a, res, out, fils, corner=0.0):
-    from .wall import export_wall, grid
+    from .wall import export_wall, grid, parse
     h, w = res.heights.shape
-    cols, rows = (0, 0) if a.wall == "auto" else (int(v) for v in a.wall.lower().split("x"))
+    cols, rows = parse(a.wall)
     cols, rows = grid((w - 1) * a.px, (h - 1) * a.px, cols, rows)
     mask = None
     if corner:

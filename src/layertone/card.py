@@ -589,15 +589,20 @@ def main(argv=None):
     p.add_argument("--photo", action="store_true", help="also write <out>_photo.png, a lit, angled render of the printed card")
     p.add_argument("--out", default="card")
     a = p.parse_args(argv)
+    from .suggest import stack_filaments
+    try:
+        stack = stack_filaments(a.stack.split(","))      # your list, then the catalogue
+    except ValueError as e:
+        raise SystemExit(str(e))
     finish = "relief" if a.relief else a.finish
     if a.svg:
-        card = svg_card(Path(a.svg).read_text(encoding="utf-8"), a.stack.split(","), corner=a.corner, back=a.back,
+        card = svg_card(Path(a.svg).read_text(encoding="utf-8"), stack, corner=a.corner, back=a.back,
                         min_stroke=INLAY_STROKE if finish == "inlay" else MIN_STROKE, engrave=finish == "engrave",
                         thickness=0.6 if finish == "engrave" else 0.8)
     elif not a.lines:
         p.error("give text lines or --svg")
     else:
-        spec = CardSpec(a.lines, a.stack.split(","), a.background, a.ink, a.accent, a.qr,
+        spec = CardSpec(a.lines, stack, a.background, a.ink, a.accent, a.qr,
                         open_image(a.picture) if a.picture else None, "logo" if a.logo else "photo",
                         not a.no_rule, a.border, corner=a.corner)
         if a.picture and not a.logo and finish != "relief":

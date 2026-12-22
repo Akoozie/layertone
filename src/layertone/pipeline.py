@@ -12,6 +12,9 @@ from .threemf import write_3mf, write_flat_3mf
 def open_image(src):
     """Path or file object -> RGB PIL image, transparency flattened onto white."""
     img = ImageOps.exif_transpose(Image.open(src))
+    if img.mode.startswith("I"):                 # 16-bit grey: Pillow would cut it off at 255, leaving it all white
+        a = np.asarray(img).astype(np.float64)
+        img = Image.fromarray((a / 257 if img.mode != "I" or a.max() > 255 else a).round().clip(0, 255).astype(np.uint8))
     if img.mode in ("RGBA", "LA", "P"):
         bg = Image.new("RGBA", img.size, (255, 255, 255, 255))
         img = Image.alpha_composite(bg, img.convert("RGBA"))
@@ -198,7 +201,7 @@ def frame_heights(shape, f, style, lo, mid, hi):
 @dataclass
 class Result:
     plan: Plan
-    error: float           # mean colour error (CIE dE) on the planning thumbnail
+    error: float           # mean colour error (CIE dE) of the finished print, see seen_error
     heights: np.ndarray    # layers per pixel
     corner: float = 0.0
 
@@ -213,6 +216,19 @@ class Result:
 def backing_mm(mm):
     """Backing is printed in 0.2 mm layers, so round it to a whole number of them."""
     return round(max(0.0, float(mm)) / 0.2) * 0.2
+
+
+def seen_error(rgb, plan, n, px):
+    """Mean colour error of the finished heights, after dithering, speck removal and
+    Tame spikes, so the number shows what each setting costs. Both pictures are
+    blurred by half a nozzle line first (in linear light): the eye mixes dither dots."""
+    from scipy.ndimage import gaussian_filter
+
+    def seen(a):
+        a = np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
+        a = gaussian_filter(a, (0.2 / px, 0.2 / px, 0)).clip(0, 1)
+        return srgb_to_lab(np.where(a <= 0.0031308, 12.92 * a, 1.055 * a ** (1 / 2.4) - 0.055))
+    return float(np.linalg.norm(seen(plan.palette()[n - plan.base_layers]) - seen(rgb), axis=-1).mean())
 
 
 def render(rgb, filaments, base_layers=5, max_layers=17, clean=3, thin=0, dither_block=0, swaps=None,
@@ -230,8 +246,8 @@ def render(rgb, filaments, base_layers=5, max_layers=17, clean=3, thin=0, dither
         swaps = None                                  # stack changed; plan again
     if swaps and not all(base_layers <= a < b for a, b in zip(swaps, list(swaps[1:]) + [max_layers])):
         raise ValueError("swap layers must rise, start at or above the base and stay under the top")
-    plan, err = best_plan(rgb, filaments, base_layers, max_layers, thin=thin, swaps=swaps,
-                          backing=backing_mm(backing))
+    plan, _ = best_plan(rgb, filaments, base_layers, max_layers, thin=thin, swaps=swaps,
+                        backing=backing_mm(backing))
     if dither_block:
         n = dither(fractional_heights(rgb, plan), dither_block, edge_mask(rgb))
         n = n.clip(plan.base_layers, plan.max_layers)
@@ -241,6 +257,7 @@ def render(rgb, filaments, base_layers=5, max_layers=17, clean=3, thin=0, dither
             n = despeckle(n, int(clean))
     if slope:
         n = limit_relief(n, plan, px or 0.2, slope)
+    err = seen_error(rgb, plan, n, px or 0.2)
     if frame:
         f = int(frame)
         if f > 0:

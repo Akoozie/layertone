@@ -67,8 +67,9 @@ def save_library(entries, path=None):
 
 
 def pick(keys, library=None):
+    """Filaments by key from your list. Filaments given as such pass through."""
     lib = library or load_library()
-    missing = [k for k in keys if k not in lib]
+    missing = [k for k in keys if not isinstance(k, Filament) and k not in lib]
     if missing:
         raise SystemExit(f"unknown filament(s) {missing}; known: {sorted(lib)}")
-    return [lib[k] for k in keys]
+    return [k if isinstance(k, Filament) else lib[k] for k in keys]

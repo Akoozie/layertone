@@ -59,6 +59,8 @@ def main(argv=None):
     a = p.parse_args(argv)
 
     if a.matched is not None:
+        if a.matched < 1:
+            p.error("--matched must be 1 or more: bar 0 is the bare base")
         td = td_from_match(a.matched)
         print(f"bar {a.matched} = {a.matched * STEP * 0.08:.2f} mm of filament: TD about {td}")
         if a.filament:

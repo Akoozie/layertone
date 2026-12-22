@@ -67,7 +67,7 @@
   .side { background: var(--panel); min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
   .side.left { border-right: 1px solid var(--line); }
   .side.right { border-left: 1px solid var(--line); }
-  @media (max-width: 1180px) { .work { grid-template-columns: 256px minmax(0, 1fr) 236px; } .stat .v { font-size: 15px; } .stat { padding: 9px 10px; } .stats { grid-template-columns: 1fr; } }
+  @media (max-width: 1180px) { .work { grid-template-columns: 256px minmax(0, 1fr) 236px; } }
 
 
   /* ---- Controls ---- */
@@ -284,6 +284,7 @@
   .stat .v { white-space: nowrap; font-size: 17px; font-weight: 600; letter-spacing: -.01em; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .stat .v small { font-size: 12px; font-weight: 500; color: var(--muted); margin: 0 2px; }
   .stat.wide { grid-column: 1 / -1; }
+  @media (min-width: 901px) and (max-width: 1180px) { .stat .v { font-size: 15px; } .stat { padding: 9px 10px; } .stats { grid-template-columns: minmax(0, 1fr); } }
   .meter { height: 4px; margin-top: 8px; border-radius: 2px; background: var(--line-2); overflow: hidden; }
   .meter i { display: block; height: 100%; border-radius: 2px; }
   .q { font-size: 12px; font-weight: 500; }
@@ -579,9 +580,9 @@
         <div id="stack"></div>
         <button class="btn sm block notCard" id="suggestBtn" style="margin-top:10px"><svg class="i"><use href="#i-sparkle"/></svg>Which filament would help most?</button>
         <button class="btn sm block notCard" id="suggestSetBtn" style="margin-top:6px"><svg class="i"><use href="#i-sparkle"/></svg>Suggest a full set for this picture</button>
-        <label class="hint notCard layersOnly" style="display:flex;align-items:center;gap:6px;margin-top:6px;white-space:nowrap"
+        <label class="hint notCard layersOnly" style="display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;margin-top:6px"
           title="More than 4 filaments means the print pauses so you can swap a spool">Up to
-          <select id="setMost" style="width:auto"><option>4</option><option>5</option><option>6</option></select> filaments · 5+ pauses to swap a spool</label>
+          <select id="setMost" style="width:56px"><option>4</option><option>5</option><option>6</option></select> filaments <span>(5 or more pauses to swap a spool)</span></label>
         <div id="suggestOut" class="hint"></div>
       </section>
 
@@ -834,6 +835,7 @@ const FIRST = 0.2, LAYER = 0.08;
 const mm = n => (FIRST + (n - 1) * LAYER).toFixed(2) + " mm";
 let lib = {}, imageId = null, timer = null, seq = 0, autoTitle = "layertone";
 let manualSwaps = null;            // null = the app plans the swaps
+let shown = null;                  // the settings the preview on screen was made from
 let last = null, lastPrint = null, cutAtTop = true;  // last preview; the layer slider follows the top until moved
 
 async function init() {
@@ -982,15 +984,18 @@ function libFromTable() {
   const out = {};
   for (const tr of $("libRows").children) {
     const name = tr.querySelector(".fName").value.trim();
-    const key = tr.dataset.key.startsWith("new_") ? name.toLowerCase().replace(/[^a-z0-9]+/g, "_") : tr.dataset.key;
+    let key = tr.dataset.key;
+    if (key.startsWith("new_")) {               // a new row is named after its filament; two of the same name both stay
+      const taken = new Set([...$("libRows").children].map(r => r.dataset.key)), stem = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "filament";
+      key = stem; for (let n = 2; key in out || taken.has(key); n++) key = `${stem}_${n}`;
+    }
     out[key] = { name, hex: tr.querySelector(".fHex").value, td: +tr.querySelector(".fTd").value, slot: +tr.querySelector(".fSlot").value };
   }
   return out;
 }
 async function saveLib(entries) {
-  const r = await fetch("/api/filaments", { method: "POST", body: JSON.stringify(entries) });
-  const d = await r.json();
-  if (!r.ok) { $("libMsg").textContent = d.error; return; }
+  const d = await ask("/api/filaments", entries);
+  if (d.error) { $("libMsg").textContent = d.error; return; }
   for (const k in d) delete trial[k];               // now yours
   const keep = stackKeys(); lib = { ...d, ...trial }; fillStack(keep); fillStandFil(); libTable(); schedule();
   $("libMsg").textContent = "Saved.";
@@ -1099,15 +1104,40 @@ function quality(e) {
 }
 const chip = hex => `<span class="chip" style="background:${hex}"></span>`;
 
+// Ask layertone for something. Never throws: no answer, or one that isn't JSON, comes back as { error }.
+async function ask(path, body, retry = true) {
+  let d;
+  try { d = await (await fetch(path, { method: "POST", body: body instanceof Blob ? body : JSON.stringify(body) })).json(); }
+  catch { return { error: "No answer from layertone. Is it still running?", gone: true }; }
+  // it was restarted and lost the picture: send it again and carry on
+  if (d.no_picture && retry && original) {
+    const up = await sendPicture();
+    if (!up.error) return ask(path, { ...body, image: up.image }, false);
+  }
+  return d;
+}
+async function sendPicture() {
+  const d = await ask("/api/image", await new Promise(ok => work.toBlob(ok, "image/jpeg", 0.95)));
+  if (!d.error) imageId = d.image;
+  return d;
+}
+// What the preview depends on: everything but the name.
+const look = () => JSON.stringify({ ...settings(), title: "", image: "" });
+function failed(d, text) {
+  $("prev").classList.remove("busy"); status(d.gone ? "layertone is not answering" : text, "");
+  $("info").innerHTML = `<div class="err" role="alert">${esc(d.error)}</div><p class="hint">` +
+    (d.gone ? '<a href="#" id="tryAgain">Try again</a>' : manualSwaps ? '<a href="#" id="autoSwaps">Let the app plan the swaps</a>' : "") + "</p>";
+}
+document.addEventListener("click", e => { if (e.target.id === "tryAgain") { e.preventDefault(); if (original && !imageId) sendWork(); else update(); } });
+
 async function update() {
-  const my = ++seq;
+  const my = ++seq, now = look();
   if ($("mode").value === "card") return updateCard(my);
   $("prev").classList.add("busy"); status("Updating preview…", "busy");
-  const r = await fetch("/api/preview", { method: "POST", body: JSON.stringify(settings()) });
-  const d = await r.json();
+  const d = await ask("/api/preview", settings());
   if (my !== seq) return;                       // a newer request is on its way
-  $("prev").classList.remove("busy");
-  if (d.error) { $("info").innerHTML = `<div class="err">${esc(d.error)}</div>`; status("Preview failed", ""); return; }
+  if (d.error) return failed(d, "Preview failed");
+  $("prev").classList.remove("busy"); shown = now;
   status("Preview up to date");
   lastPrint = d;
   $("prev").src = d.preview;
@@ -1167,8 +1197,13 @@ async function update() {
 
 document.addEventListener("change", e => {
   if (!e.target.classList.contains("swapIn")) return;
-  manualSwaps = [...document.querySelectorAll(".swapIn")].map(x => +x.value);
-  schedule();
+  // keep it between its neighbours, the base and the top, so a typo can't make an impossible plan
+  const v = last.swaps.map(s => s.layer), i = +e.target.dataset.i, want = Math.round(+e.target.value);
+  if (e.target.value === "" || !Number.isFinite(want)) { e.target.value = v[i]; return; }
+  const lo = i ? v[i - 1] + 1 : +$("base").value, hi = i < v.length - 1 ? v[i + 1] - 1 : +$("top").value - 1;
+  v[i] = Math.max(lo, Math.min(hi, want)); e.target.value = v[i];
+  if (v[i] !== want) $("exportMsg").textContent = `This swap can go from layer ${lo} to ${hi}.`;
+  manualSwaps = v; schedule();
 });
 document.addEventListener("click", e => {
   if (e.target.id !== "fitBed") return;
@@ -1181,10 +1216,10 @@ document.addEventListener("click", e => {
 
 async function updateCard(my) {
   $("prev").classList.add("busy"); status("Updating card…", "busy");
-  const d = await (await fetch("/api/card", { method: "POST", body: JSON.stringify(settings()) })).json();
+  const d = await ask("/api/card", settings());
   if (my !== seq) return;
+  if (d.error) return failed(d, "Card doesn't fit");
   $("prev").classList.remove("busy");
-  if (d.error) { $("info").innerHTML = `<div class="err">${esc(d.error)}</div>`; status("Card doesn't fit", ""); return; }
   status("Card up to date");
   last = null; $("prev").src = d.preview; $("prev").style.display = "";
   $("layerCv").style.display = $("three").style.display = "none";
@@ -1576,10 +1611,9 @@ function at(e) {
 function snapshot() { const dropped = history.length >= 12 ? history.shift() : null; history.push(wctx.getImageData(0, 0, work.width, work.height)); return dropped; }
 async function sendWork() {
   status("Loading picture…", "busy");
-  const blob = await new Promise(ok => work.toBlob(ok, "image/jpeg", 0.95));
-  const d = await (await fetch("/api/image", { method: "POST", body: blob })).json();
-  if (d.error) { $("info").innerHTML = `<div class="err">${esc(d.error)}</div>`; status("Could not load", ""); return; }
-  imageId = d.image; $("export").disabled = $("saveProj").disabled = false; update();
+  const d = await sendPicture();
+  if (d.error) { imageId = null; labels(); return failed(d, "Could not load"); }
+  $("export").disabled = $("saveProj").disabled = false; update();
 }
 
 let strokePointerId = null;
@@ -1663,9 +1697,15 @@ function start(img) {
 }
 
 async function upload(file) {
+  const was = [$("statusT").textContent, $("status").className];
   status("Loading picture…", "busy");
   const img = new Image(); img.src = URL.createObjectURL(file);
-  await img.decode();
+  try { await img.decode(); }
+  catch {
+    $("exportMsg").textContent = /\.hei[cf]$/i.test(file.name) ? "This browser can't open HEIC pictures. Save it as a JPG first, then choose that."
+      : `${file.name} is not a picture this browser can open. Try a JPG or PNG.`;
+    [$("statusT").textContent, $("status").className] = was; return;
+  }
   original = img; start(img);
   $("picName").textContent = file.name; $("pickBtn").lastChild.textContent = "Replace";
   if ($("title").value === autoTitle) $("title").value = autoTitle = file.name.replace(/\.[^.]+$/, "");
@@ -1702,9 +1742,16 @@ $("export").onclick = async () => {
 };
 async function exportPrint() {
   const wall = settings().wall !== "off";
+  // the file must match the page: let a preview that is still on its way finish first
+  if (!settings().card && shown !== look()) { clearTimeout(timer); $("export").disabled = true; await update(); }
+  const send = { ...settings(), shown_swaps: last && !settings().flat && !settings().card && shown === look() ? last.swaps.map(s => s.layer) : null };
   $("export").disabled = true; $("exportMsg").dataset.sticky = 1;
   $("exportMsg").textContent = wall ? "Building every tile, about a minute for a big wall…" : "Building the full-size 3MF, about 10–20 s…";
-  const r = await fetch("/api/export", { method: "POST", body: JSON.stringify(settings()) });
+  const go = () => fetch("/api/export", { method: "POST", body: JSON.stringify(send) });
+  let r = await go(), problem = r.ok ? null : await r.json();
+  if (problem?.no_picture && original && !(await sendPicture()).error) {      // it was restarted: send the picture again
+    send.image = imageId; r = await go(); problem = r.ok ? null : await r.json();
+  }
   delete $("exportMsg").dataset.sticky;
   if (r.ok) {
     const a = document.createElement("a");
@@ -1724,13 +1771,13 @@ async function exportPrint() {
       } else $("exportMsg").textContent = (await rs.json()).error;
     }
   } else {
-    $("exportMsg").textContent = (await r.json()).error;
+    $("exportMsg").textContent = problem.error;
   }
 }
 $("boardBtn").onclick = async e => {
   e.preventDefault();
   if (!imageId) { $("exportMsg").textContent = "Choose a picture first; the board uses its swaps."; return; }
-  const d = await (await fetch("/api/board", { method: "POST", body: JSON.stringify(settings()) })).json();
+  const d = await ask("/api/board", settings());
   if (d.error) { $("exportMsg").textContent = d.error; return; }
   const save = (href, name) => { const a = document.createElement("a"); a.href = href; a.download = name; a.click(); };
   save("data:application/octet-stream;base64," + d.threemf, "calibration_board.3mf");
@@ -1747,8 +1794,7 @@ $("suggestBtn").onclick = async e => {
   e.preventDefault();
   if (!imageId) { $("suggestOut").textContent = "Choose a picture first."; return; }
   $("suggestOut").textContent = "Trying every filament at every place in the Stack…";
-  const r = await fetch("/api/suggest", { method: "POST", body: JSON.stringify(settings()) });
-  const d = await r.json();
+  const d = await ask("/api/suggest", settings());
   if (d.error) { $("suggestOut").textContent = d.error; return; }
   const keys = stackKeys().filter(Boolean);
   window._sugg = d.found;
@@ -1765,8 +1811,7 @@ $("suggestSetBtn").onclick = async e => {
   e.preventDefault();
   if (!imageId) { $("suggestOut").textContent = "Choose a picture first."; return; }
   $("suggestOut").textContent = `Trying about 70 filaments in every order… ${+$("setMost").value > 4 ? "up to half a minute" : "a few seconds"}.`;
-  const r = await fetch("/api/suggest_set", { method: "POST", body: JSON.stringify({ ...settings(), most: +$("setMost").value }) });
-  const d = await r.json();
+  const d = await ask("/api/suggest_set", { ...settings(), most: +$("setMost").value });
   if (d.error) { $("suggestOut").textContent = d.error; return; }
   window._sets = d.sets;
   const src = f => f.owned ? "you have it" : `buy · TD ${f.td} ${{ maker: "from the maker", community: "measured by one user" }[f.td_source] || "is a guess"}`;
@@ -1802,7 +1847,7 @@ $("libOpen").onclick = e => { e.preventDefault(); libTable(); $("libMsg").textCo
 $("libClose").onclick = () => $("libBox").close();
 $("libBox").onclick = e => { if (e.target === $("libBox")) $("libBox").close(); };   // click on the backdrop
 $("libAdd").onclick = e => { e.preventDefault();
-  const cur = libFromTable(); cur["new_" + Date.now() % 100000] = { name: "New filament", hex: "#888888", td: 1.5, slot: 1 }; libTable(cur); };
+  const cur = libFromTable(); cur["new_" + Date.now()] = { name: "New filament", hex: "#888888", td: 1.5, slot: 1 }; libTable(cur); };
 $("libSave").onclick = e => { e.preventDefault(); saveLib(libFromTable()); };
 function download(name, text) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));

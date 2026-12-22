@@ -13,7 +13,9 @@ import tempfile
 import webbrowser
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from ipaddress import ip_address
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import numpy as np
 from PIL import Image
@@ -28,13 +30,23 @@ PREVIEW_PX_WIDE = 320           # preview resolution; export uses the real px
 IMAGES = {}                     # id -> PIL image
 
 
+class NoPicture(ValueError):
+    """The page's picture is not in memory (the app restarted); the page sends it again."""
+
+
+def _image(key):
+    if key not in IMAGES:
+        raise NoPicture("The app restarted; choose the picture again")
+    return IMAGES[key]
+
+
 def _png(img):
     b = io.BytesIO(); img.save(b, "PNG")
     return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
 
 
 def _settings(q):
-    img = IMAGES[q["image"]]
+    img = _image(q["image"])
     if not q.get("stack"):
         raise ValueError("Pick at least one filament")
     from .suggest import stack_filaments
@@ -200,17 +212,19 @@ def _card(q, px):
     from .card import CardSpec, make_card
     if not q.get("stack"):
         raise ValueError("Pick at least one filament")
+    from .suggest import stack_filaments
+    fils = stack_filaments(q["stack"], q.get("extra"))
     finish = _finish(q)
     if q.get("card_svg"):
         from .card import INLAY_STROKE, MIN_STROKE, svg_card
-        return svg_card(q["card_svg"], q["stack"], px=px, min_stroke=INLAY_STROKE if finish == "inlay" else MIN_STROKE,
+        return svg_card(q["card_svg"], fils, px=px, min_stroke=INLAY_STROKE if finish == "inlay" else MIN_STROKE,
                         engrave=finish == "engrave", thickness=0.6 if finish == "engrave" else 0.8)
     pic = None
     if q.get("card_picture", "none") != "none" and q.get("image"):
-        pic = IMAGES[q["image"]]
+        pic = _image(q["image"])
         if q.get("crop"):
             pic = pic.crop(tuple(q["crop"]))
-    spec = CardSpec(lines=str(q.get("card_lines", "")).splitlines(), stack=q["stack"],
+    spec = CardSpec(lines=str(q.get("card_lines", "")).splitlines(), stack=fils,
                     background=int(q.get("card_face", 0)), ink=int(q.get("card_ink", -1)),
                     accent=int(q.get("card_accent", 1)), qr=str(q.get("card_qr", "")).strip(), picture=pic,
                     picture_mode="logo" if q.get("card_picture") == "logo" else "photo",
@@ -293,7 +307,8 @@ def export(q):
             export_flat_3mf(out, res, px, name, name + ".stl")
             return out.read_bytes(), name
     res = render(fit(img, width, px, crop, *_look(q)), fils, base, top, clean=_clean(q, px),
-                 thin=int(q.get("thin", 0)), dither_block=_block(q, px), swaps=q.get("swaps"), **_thick(q, px))
+                 thin=int(q.get("thin", 0)), dither_block=_block(q, px),
+                 swaps=q.get("swaps") or q.get("shown_swaps"), **_thick(q, px))     # the swaps the page shows, not a fresh plan
     name = (q.get("title") or "layertone").strip() or "layertone"
     mask = None
     if res.corner > 0:
@@ -310,6 +325,36 @@ def export(q):
         out = Path(d) / "out.3mf"
         export_3mf(out, res, px, name, name + ".stl", mask=mask)
         return out.read_bytes(), name
+
+
+LOCAL_NAMES = (".local", ".lan", ".home", ".home.arpa", ".internal", ".ts.net")
+
+
+def _same_site(host, origin):
+    """Only the page itself may post. Browsers name the page a request comes from in
+    Origin. The Host check stops a web site that points its own name at this computer:
+    we expect an address, a plain computer name or a home-network name."""
+    try:
+        name = urlsplit("//" + (host or "")).hostname or ""
+    except ValueError:
+        return False
+    try:
+        ip_address(name)
+    except ValueError:
+        if "." in name and not name.endswith(LOCAL_NAMES):
+            return False
+    return not origin or origin.split("://", 1)[-1].lower() == (host or "").lower()
+
+
+def _lan_address():
+    """This computer's address on the home network, or None."""
+    import socket
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect(("192.0.2.1", 9))         # a documentation address; UDP connect sends nothing
+            return s.getsockname()[0]
+        except OSError:
+            return None
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -341,6 +386,10 @@ class Handler(BaseHTTPRequestHandler):
             self._send(b"not found", "text/plain", 404)
 
     def do_POST(self):
+        if not _same_site(self.headers.get("Host"), self.headers.get("Origin")):
+            self.close_connection = True
+            self._json({"error": "This request came from another web page, so it was refused"}, 403)
+            return
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         try:
             if self.path == "/api/image":
@@ -368,8 +417,10 @@ class Handler(BaseHTTPRequestHandler):
                            extra={"Content-Disposition": disposition(safe_name(name[:-4]) + ".zip" if zipped else safe_name(name) + ".3mf")})
             else:
                 self._send(b"not found", "text/plain", 404)
-        except KeyError:
-            self._json({"error": "The app restarted; choose the picture again"}, 400)
+        except NoPicture as e:
+            self._json({"error": str(e), "no_picture": True}, 400)
+        except KeyError as e:
+            self._json({"error": f"Missing setting {e}"}, 400)
         except (ValueError, SystemExit) as e:
             self._json({"error": str(e)}, 400)
         except Exception as e:             # keep the page alive, show what broke
@@ -390,8 +441,9 @@ def main(argv=None):
     srv = ThreadingHTTPServer((a.host, a.port), Handler)
     print(f"layertone page at {url}  (Ctrl+C to stop)")
     if a.host != "127.0.0.1":
-        import socket
-        print(f"from another device: http://{socket.gethostbyname(socket.gethostname())}:{a.port}")
+        address = _lan_address() if a.host in ("0.0.0.0", "::") else a.host
+        print(f"from another device: http://{address}:{a.port}" if address else
+              "from another device: this computer has no network address right now")
     if not a.no_browser:
         webbrowser.open(url)
     try:

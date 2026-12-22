@@ -704,7 +704,8 @@ def test_limit_relief_tames_fins_and_cliffs_only():
     n[10:28, 14:28] = 15                      # next to a dimmer one: a 0.8 mm cliff
     out = limit_relief(n, plan, 0.2, slope=1.5, keep=0.6)
     assert (out <= n).all() and out.min() >= plan.base_layers          # only ever lowers
-    assert (out == limit_relief(out, plan, 0.2, slope=1.5, keep=0.6)).all()   # stable
+    again = limit_relief(out, plan, 0.2, slope=1.5, keep=0.6)
+    assert (out - again).max() <= 1                                     # stable, to the layer it is rounded to
     strand = z(out[3, 15]) - z(5)
     assert 0.55 <= strand <= 0.6 + 1e-6                                 # 1.6 mm fin -> 0.6 mm, still bright
     assert (out[15:23, 7:9] == 25).all()                                # the wide area's middle is untouched

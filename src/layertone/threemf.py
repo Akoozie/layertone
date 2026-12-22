@@ -10,7 +10,9 @@ of the template's (eSUN PLA+, Generic PLA High Speed, Bambu PLA Basic). Bambu
 Studio matches them to the AMS slots by colour when you print.
 """
 import io
+import colorsys
 import json
+import math
 import re
 import zipfile
 import numpy as np
@@ -32,6 +34,26 @@ def _preset_column(fil, presets):
     return next((i for i, p in enumerate(presets) if p.startswith("Bambu PLA Basic")), 0)
 
 
+def purge_volume(a, b):
+    """mm3 to flush when filament b follows a, from their colours: light after dark
+    needs the most. Gives the numbers Bambu Studio put in the template for its four
+    colours (tested), so a new pair gets what Bambu Studio would give it."""
+    def parts(f):
+        h, s, v = colorsys.rgb_to_hsv(*f.rgb)
+        r, g, bl = f.rgb
+        return s * v * math.cos(2 * math.pi * h), s * v * math.sin(2 * math.pi * h), v, 0.3 * r + 0.59 * g + 0.11 * bl
+    (ax, ay, av, al), (bx, by, bv, bl) = parts(a), parts(b)
+    tint = min(1.2, math.hypot(ax - bx, ay - by))
+    if bl >= al:
+        light = 560 * (bl - al) ** 0.7
+    else:
+        light = 80 * (al - bl)
+        tint = min(tint, 0.67 * bv + 0.33 * av)
+    tint *= 230
+    left_in_nozzle = 48 if "bambu pla basic" in a.name.lower() else 92
+    return round(max(60.0, math.sqrt(tint ** 2 + light ** 2 + tint * light)) + left_in_nozzle)
+
+
 def project_filaments(d, fils, swapped=()):
     """Rewrite project_settings `d` so its filament list is exactly `fils`.
     swapped: 1-based lanes whose spool changes mid-print; purging into them uses the most flush."""
@@ -45,10 +67,10 @@ def project_filaments(d, fils, swapped=()):
     d["filament_colour"] = d["filament_multi_colour"] = [f.hex.upper() for f in fils]
     d["filament_self_index"] = [str(i + 1) for i in range(n)]
     d["filament_map"] = ["1"] * n
-    fm = d["flush_volumes_matrix"]
-    most = max(fm, key=float)
-    d["flush_volumes_matrix"] = ["0" if a == b else (fm[ca * m + cb] if ca != cb and b + 1 not in swapped else most)
-                                 for a, ca in enumerate(cols) for b, cb in enumerate(cols)]
+    purge = {(a, b): purge_volume(fils[a], fils[b]) for a in range(n) for b in range(n) if a != b}
+    most = max([float(v) for v in d["flush_volumes_matrix"]] + list(purge.values()))
+    d["flush_volumes_matrix"] = ["0" if a == b else f"{most if b + 1 in swapped else purge[a, b]:g}"
+                                 for a in range(n) for b in range(n)]
     d["flush_volumes_vector"] = d["flush_volumes_vector"][:2 * n]
     dif = d["different_settings_to_system"]                         # process, one per filament, printer
     d["different_settings_to_system"] = [dif[0]] + [dif[1 + c] for c in cols] + [dif[-1]]

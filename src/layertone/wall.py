@@ -327,8 +327,12 @@ def parse(wall):
     """'auto', '2x2' ... -> (cols, rows) with 0 meaning 'as many as needed'."""
     if not wall or str(wall).lower() == "auto":
         return 0, 0
-    c, r = str(wall).lower().split("x")
-    return int(c), int(r)
+    try:
+        c, r = (int(v) for v in str(wall).lower().split("x"))
+        assert 1 <= c <= 50 and 1 <= r <= 50
+    except (ValueError, AssertionError):
+        raise ValueError(f"The wall {wall!r} is not a grid: use 'auto' or columns x rows, such as 2x2")
+    return c, r
 
 
 def overlay(img, cols, rows):
@@ -386,7 +390,7 @@ def export_wall(out_dir, result, px, cols, rows, join="magnets", title="layerton
     jp = joins_plate(join, n + SPARES) if n else None
     if jp:
         name = f"{title}_joins.3mf"
-        write_stand_3mf(out_dir / name, *jp, filament=plan.filaments[0].key, title=f"{title} joins ({join})")
+        write_stand_3mf(out_dir / name, *jp, filament=plan.filaments[0], title=f"{title} joins ({join})")
         files.append((name, f"{n + SPARES} {join} parts, one colour, 0.20 mm layers"))
     sheet = layout_sheet(result, tiles, cols, rows, px, join, n, title)
     sheet.save(out_dir / f"{title}_layout.png")

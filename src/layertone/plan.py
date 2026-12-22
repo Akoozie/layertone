@@ -54,7 +54,7 @@ class Plan:
         if not (self.thin and self.swaps):
             return None
         s = self.swaps[0]
-        return round(float(self.z_top(s)), 2), round(float(self.z_top(s + self.thin)), 2)
+        return round(float(self.z_top(s)), 2), round(float(self.z_top(min(s + self.thin, self.max_layers))), 2)
 
     def swap_z(self):
         """top_z of the first layer of each new filament (what Bambu Studio shows)."""
@@ -79,7 +79,7 @@ def nearest(lab_pixels, palette_rgb):
     return d.argmin(-1), d.min(-1)
 
 
-SEARCH_ALL = 5000       # swap layouts all ranked at once; more than this and best_plan searches instead
+SEARCH_ALL = 20000       # swap layouts all ranked at once; more than this and best_plan searches instead
 SHORTLIST = 8           # layouts from the quick ranking that get the exact score
 
 
@@ -148,39 +148,46 @@ def best_plan(rgb, filaments, base_layers=5, max_layers=17,
         quick = layout_errors(ql, qw, filaments, layouts, t, base_layers)
         short = [layouts[i] for i in np.argsort(quick)[:SHORTLIST]]
     else:
-        memo = {}
-        def quick(l):
-            if l not in memo:
-                memo[l] = layout_errors(ql, qw, filaments, [l], t, base_layers)[0] if ok(l) else np.inf
-            return memo[l]
-        short = [_search(quick, n_swaps, base_layers, max_layers)]
-        if quick(short[0]) == np.inf:
+        def quick(ls):
+            return layout_errors(ql, qw, filaments, ls, t, base_layers)
+        short = _search(quick, ok, n_swaps, base_layers, max_layers)
+        if not short:
             raise ValueError("no swap layout leaves a free layer for every spool change; raise the top layer")
     err, plan = min((exact(l) for l in short), key=lambda e: e[0])
     return plan, err
 
 
-def _search(score, n, lo, hi):
-    """Move one swap at a time while it helps, from a few spread-out starts."""
-    best = None
-    span = hi - lo
-    for shift in (0.0, 0.25, 0.5):
-        cur = tuple(sorted(set(min(hi - 1, lo + int((i + shift) * span / n)) for i in range(n))))
-        if len(cur) < n:
-            cur = tuple(range(lo, lo + n))
-        better = True
-        while better:
-            better = False
-            for i in range(n):
-                for d in (-2, -1, 1, 2):
-                    t = list(cur); t[i] += d
-                    if not all(lo <= a < b for a, b in zip(t, t[1:] + [hi])):
-                        continue
-                    if score(tuple(t)) < score(cur) - 1e-9:
-                        cur, better = tuple(t), True
-        if best is None or score(cur) < score(best):
-            best = cur
-    return best
+def _search(score, ok, n, lo, hi, tries=6000, keep=SHORTLIST):
+    """For Stacks with too many layouts to try them all: score a spread of random
+    ones, then improve the best few by moving one or two swaps at a time.
+    score takes a list of layouts at once. Returns the best layouts found, best first."""
+    rng = np.random.default_rng(0)                       # same picture, same plan
+    pool = {tuple(range(lo, lo + n)), tuple(range(hi - n, hi)),
+            tuple(lo + (i * (hi - lo)) // n for i in range(n))}
+    pool |= {tuple(sorted(rng.choice(hi - lo, n, replace=False) + lo)) for _ in range(tries)}
+    pool = sorted(l for l in pool if ok(l))
+    if not pool:
+        return []
+    known = dict(zip(pool, score(pool)))
+    moves = [((i, d),) for i in range(n) for d in (-2, -1, 1, 2)]
+    moves += [((i, a), (j, b)) for i in range(n) for j in range(i + 1, n) for a in (-1, 1) for b in (-1, 1)]
+    for cur in sorted(known, key=known.get)[:keep]:
+        while True:
+            near = set()
+            for move in moves:
+                l = list(cur)
+                for i, d in move:
+                    l[i] += d
+                if all(lo <= a < b for a, b in zip(l, l[1:] + [hi])):
+                    near.add(tuple(l))
+            new = sorted(l for l in near if l not in known and ok(l))
+            if new:
+                known.update(zip(new, score(new)))
+            best = min((l for l in near if l in known), key=known.get, default=cur)
+            if known[best] >= known[cur] - 1e-9:
+                break
+            cur = best
+    return sorted(known, key=known.get)[:keep]
 
 
 def heights(rgb, plan):
@@ -303,9 +310,10 @@ def limit_relief(n, plan, px, slope=1.0, keep=0.35):
         nb = np.minimum.reduce([p[1:h + 1, 0:w] + st, p[1:h + 1, 2:] + st, p[0:h, 1:w + 1] + st, p[2:, 1:w + 1] + st,
                                 p[0:h, 0:w] + sd, p[0:h, 2:] + sd, p[2:, 0:w] + sd, p[2:, 2:] + sd])
         new = np.maximum(np.minimum(c, nb), keep_z)
-        k = np.maximum(np.searchsorted(ztab, new + 1e-6, side="right"), plan.base_layers)  # snap down to a layer
-        new = ztab[k - 1]
-        if np.array_equal(new, c):
+        if np.abs(new - c).max() < 1e-9:
             break
         c = new
+    # down to a whole layer once, at the end: rounding on every pass added up and made
+    # the slope gentler the smaller the pixels (0.16 instead of 1 at 0.05 mm)
+    k = np.maximum(np.searchsorted(ztab, c + 1e-6, side="right"), plan.base_layers)
     return np.minimum(n, k)
