@@ -48,7 +48,7 @@ CPU only: 960×720 at 128 samples is about 90 s per camera on 4 cores.
 | # | Piece | What it exercises | Status |
 |---|---|---|---|
 | 01 | Coffee mug | lathe, booleans, fillets, procedural ceramic/cork/liquid | 3 passes, critic 4 → 4 → 5/10 |
-| 02 | Desk lamp | hard-surface assembly, metal, glass, emission, mood light | next |
+| 02 | Desk lamp | hard-surface assembly, metal, glass, emission, mood light | 3 passes, critic 4 → 5 → 5/10 |
 | 03 | 3D character | organic modelling by hand in Blender (no AI mesh generator) | planned |
 
 ## Lessons (read before building)
@@ -64,3 +64,19 @@ CPU only: 960×720 at 128 samples is about 90 s per camera on 4 cores.
 - Boolean unions leave hard creases: voxel remesh (0.35 mm) then `smooth_near()` the joins.
   Added "pads" made pipe-fitting collars; a flared `sweep_tube` worked better.
 - `import bpy` must come before `import bmesh` with the pip package.
+- **Area lights emit from one side only.** Where a light's plane crosses a wall you get a hard
+  black wedge (the lamp's "backdrop edge" for two passes). Keep area lights far off-frame, or
+  use spot lights for rims (a wide-spread area rim also spilled a white blob onto the desk).
+- A light inside a glass/bulb mesh is blocked by it: set the bulb's `visible_shadow = False`.
+- Blue objects under 2700 K light read grey; put warm-coloured props where the warm pool lands.
+- AgX desaturates bright areas to white: an "overlit" coloured surface looks white, not clipped.
+- Debug "what is that dark/bright patch?" with `scene.ray_cast` from the camera through the
+  pixel instead of guessing (found the wall + light-plane wedge in one call).
+
+## Where the ceiling is now (honest)
+
+Both pieces stalled at a critic score of 5/10 after 3 passes. What holds them back is mostly
+materials and lighting, not the modelling: every texture is procedural noise and there is
+no HDRI, because this container can't reach texture/HDRI libraries (Poly Haven is not on the
+network allowlist). The biggest next lift is real CC0 scanned textures + an HDRI, either by
+allowlisting polyhaven.com or by running the build on the PC's Blender 5.2.

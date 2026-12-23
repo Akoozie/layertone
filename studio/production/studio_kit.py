@@ -80,6 +80,51 @@ def lathe(name, profile, steps=128, closed=True, collection="Piece"):
     return new_mesh_object(name, bm, collection)
 
 
+def orient(obj, origin, direction):
+    """Place an object built along +Z so its local Z points along `direction` from `origin`."""
+    d = Vector(direction).normalized()
+    obj.rotation_mode = "QUATERNION"
+    obj.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d)
+    obj.location = origin
+    return obj
+
+
+def cylinder_between(name, a, b, r, steps=48, bevel=0.0005, collection="Piece"):
+    """Solid rod from point a to point b with a small edge round (real metal is never razor-sharp)."""
+    a, b = Vector(a), Vector(b)
+    L = (b - a).length
+    e = min(bevel, r * 0.4, L * 0.2)
+    prof = [(0, 0), (r - e, 0), (r - e * 0.3, e * 0.3), (r, e), (r, L - e), (r - e * 0.3, L - e * 0.3),
+            (r - e, L), (0, L)]
+    ob = lathe(name, prof, steps=steps, closed=False, collection=collection)
+    return orient(ob, a, b - a)
+
+
+def rounded_box(name, size, bevel=0.001, segments=3, collection="Piece"):
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=size, verts=bm.verts)
+    ob = new_mesh_object(name, bm, collection, smooth=False)
+    m = ob.modifiers.new("Bevel", "BEVEL")
+    m.width = bevel
+    m.segments = segments
+    m.limit_method = "NONE"
+    ob.modifiers.new("WN", "WEIGHTED_NORMAL")
+    return ob
+
+
+def helix_points(a, b, radius, turns, per_turn=16, side=(0, 1, 0)):
+    """Points of a coil spring whose axis runs from a to b."""
+    a, b = Vector(a), Vector(b)
+    ax = (b - a)
+    u = ax.normalized()
+    v = Vector(side).cross(u).normalized()
+    w = u.cross(v)
+    n = int(turns * per_turn)
+    return [tuple(a + ax * (i / n) + v * (radius * math.cos(i / per_turn * math.tau))
+                  + w * (radius * math.sin(i / per_turn * math.tau))) for i in range(n + 1)]
+
+
 def add_subsurf(obj, levels=2, render_levels=None):
     m = obj.modifiers.new("Subsurf", "SUBSURF")
     m.levels = levels
@@ -155,13 +200,23 @@ def sweep_tube(name, path, half_w, half_t, flare=1.0, flare_len=0.18, binormal=(
     """Closed oval tube along a Catmull-Rom path. half_w runs along `binormal`, half_t
     across it. The ends swell by `flare` over the first/last `flare_len` of the length,
     which is how a pulled clay handle meets a wall."""
-    pts = _catmull(path, samples_per_seg)
-    B = Vector(binormal).normalized()
+    pts = _catmull(path, samples_per_seg) if samples_per_seg > 1 else [Vector(p) for p in path]
     bm = bmesh.new()
     rings = []
     n = len(pts)
+    tangents = [(pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized() for i in range(n)]
+    if binormal is not None:
+        Bs = [Vector(binormal).normalized()] * n
+    else:   # rotation-minimising frame (parallel transport) for springs, cables, any 3D path
+        t0 = tangents[0]
+        seed = Vector((0, 0, 1)) if abs(t0.z) < 0.9 else Vector((1, 0, 0))
+        Bs = [t0.cross(seed).normalized()]
+        for i in range(1, n):
+            q = tangents[i - 1].rotation_difference(tangents[i])
+            Bs.append((q @ Bs[-1]).normalized())
     for i, p in enumerate(pts):
-        T = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+        T = tangents[i]
+        B = Bs[i]
         N = B.cross(T).normalized()
         u = i / (n - 1)
         e = min(u, 1 - u) / flare_len

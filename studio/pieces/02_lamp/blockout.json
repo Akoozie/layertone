@@ -1,0 +1,371 @@
+{
+ "name": "02 Desk lamp",
+ "scene_extent": 0.8,
+ "draft_size": [
+  768,
+  576
+ ],
+ "render_size": [
+  960,
+  720
+ ],
+ "materials": {
+  "paint": {
+   "draft_color": "#2f6f6a",
+   "roughness": 0.6
+  },
+  "steel": {
+   "draft_color": "#b8bcc2",
+   "roughness": 0.3,
+   "metallic": 1.0
+  },
+  "bulb": {
+   "draft_color": "#fff1c8",
+   "roughness": 0.2
+  },
+  "wood": {
+   "draft_color": "#5a3a24",
+   "roughness": 0.5
+  },
+  "book1": {
+   "draft_color": "#7a2b2b",
+   "roughness": 0.7
+  },
+  "book2": {
+   "draft_color": "#2b3f5e",
+   "roughness": 0.7
+  },
+  "wall": {
+   "draft_color": "#3d4440",
+   "roughness": 0.9
+  }
+ },
+ "parts": [
+  {
+   "name": "desk",
+   "kind": "box",
+   "size": [
+    2.4,
+    1.0,
+    0.03
+   ],
+   "position": [
+    0.15,
+    0.1,
+    -0.015
+   ],
+   "material": "wood"
+  },
+  {
+   "name": "base",
+   "kind": "cylinder",
+   "radius": 0.075,
+   "height": 0.025,
+   "position": [
+    0,
+    0,
+    0.0125
+   ],
+   "material": "paint"
+  },
+  {
+   "name": "post",
+   "kind": "cylinder",
+   "radius": 0.009,
+   "height": 0.05,
+   "position": [
+    0,
+    0,
+    0.05
+   ],
+   "material": "paint"
+  },
+  {
+   "name": "hub_a",
+   "kind": "cylinder",
+   "radius": 0.016,
+   "height": 0.036,
+   "position": [
+    0,
+    0,
+    0.075
+   ],
+   "rotation_deg": [
+    90,
+    0,
+    0
+   ],
+   "material": "steel"
+  },
+  {
+   "name": "lower_arm",
+   "kind": "box",
+   "size": [
+    0.3,
+    0.03,
+    0.012
+   ],
+   "position": [
+    0.0634,
+    0,
+    0.211
+   ],
+   "rotation_deg": [
+    0,
+    -65,
+    0
+   ],
+   "material": "paint"
+  },
+  {
+   "name": "hub_b",
+   "kind": "cylinder",
+   "radius": 0.016,
+   "height": 0.036,
+   "position": [
+    0.127,
+    0,
+    0.347
+   ],
+   "rotation_deg": [
+    90,
+    0,
+    0
+   ],
+   "material": "steel"
+  },
+  {
+   "name": "upper_arm",
+   "kind": "box",
+   "size": [
+    0.28,
+    0.03,
+    0.012
+   ],
+   "position": [
+    0.2585,
+    0,
+    0.299
+   ],
+   "rotation_deg": [
+    0,
+    20,
+    0
+   ],
+   "material": "paint"
+  },
+  {
+   "name": "shade",
+   "kind": "cylinder",
+   "radius": 0.075,
+   "radius_top": 0.03,
+   "height": 0.14,
+   "position": [
+    0.425,
+    0,
+    0.19
+   ],
+   "rotation_deg": [
+    0,
+    -30,
+    0
+   ],
+   "material": "paint"
+  },
+  {
+   "name": "bulb",
+   "kind": "sphere",
+   "radius": 0.028,
+   "position": [
+    0.42,
+    0,
+    0.199
+   ],
+   "material": "bulb"
+  },
+  {
+   "name": "book_a",
+   "kind": "box",
+   "size": [
+    0.24,
+    0.17,
+    0.032
+   ],
+   "position": [
+    0.5,
+    0.03,
+    0.016
+   ],
+   "rotation_deg": [
+    0,
+    0,
+    8
+   ],
+   "material": "book1"
+  },
+  {
+   "name": "book_b",
+   "kind": "box",
+   "size": [
+    0.21,
+    0.15,
+    0.026
+   ],
+   "position": [
+    0.51,
+    0.025,
+    0.045
+   ],
+   "rotation_deg": [
+    0,
+    0,
+    -5
+   ],
+   "material": "book2"
+  },
+  {
+   "name": "wall",
+   "kind": "box",
+   "size": [
+    3.0,
+    0.02,
+    1.5
+   ],
+   "position": [
+    0.15,
+    0.55,
+    0.75
+   ],
+   "material": "wall"
+  }
+ ],
+ "cameras": {
+  "hero": {
+   "position": [
+    1.0,
+    -0.95,
+    0.48
+   ],
+   "target": [
+    0.27,
+    0.02,
+    0.15
+   ],
+   "fov_deg": 32
+  },
+  "side": {
+   "position": [
+    0.28,
+    -1.5,
+    0.26
+   ],
+   "target": [
+    0.28,
+    0.0,
+    0.18
+   ],
+   "fov_deg": 28
+  },
+  "detail": {
+   "position": [
+    0.25,
+    -0.3,
+    0.2
+   ],
+   "target": [
+    0.03,
+    0.0,
+    0.095
+   ],
+   "fov_deg": 33
+  }
+ },
+ "production": {
+  "A": [
+   0,
+   0,
+   0.075
+  ],
+  "B": [
+   0.127,
+   0,
+   0.347
+  ],
+  "C": [
+   0.39,
+   0,
+   0.251
+  ],
+  "shade_dir": [
+   0.48,
+   -0.36,
+   -0.8
+  ],
+  "shade_profile": [
+   [
+    0,
+    0
+   ],
+   [
+    0.016,
+    0
+   ],
+   [
+    0.018,
+    0.004
+   ],
+   [
+    0.03,
+    0.03
+   ],
+   [
+    0.05,
+    0.075
+   ],
+   [
+    0.068,
+    0.125
+   ],
+   [
+    0.075,
+    0.145
+   ]
+  ],
+  "bulb_at": 0.07,
+  "spring_from": 0.03,
+  "spring_to": 0.17,
+  "spring_r": 0.006,
+  "spring_turns": 26,
+  "paint": "#1f5c58",
+  "paint_rough": 0.45,
+  "wall": "#3b4541",
+  "bulb_glow": 3.0,
+  "world": 0.03,
+  "exposure": 0.8,
+  "pencil_at": [
+   0.36,
+   -0.27,
+   0.0037
+  ],
+  "pencil_rot": 25,
+  "lights": {
+   "bulb": 2.5,
+   "window": 40.0,
+   "window_at": [
+    -2.2,
+    0.0,
+    1.0
+   ],
+   "window_size": 1.5,
+   "bounce": 2.0,
+   "rim": 15.0,
+   "wall_wash": 1.2
+  },
+  "pool": [
+   0.5406,
+   -0.11295
+  ],
+  "neck_off": 0.03,
+  "rod_r": 0.0055
+ }
+}
