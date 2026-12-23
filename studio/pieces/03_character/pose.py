@@ -8,21 +8,21 @@ import numpy as np
 
 J = {k: np.array(v, float) for k, v in {
     "pelvis": (0.0, 0.0, 0.55),
-    "hip_l": (0.066, 0.0, 0.562), "hip_r": (-0.066, 0.0, 0.548),
-    "knee_l": (0.074, -0.012, 0.31), "knee_r": (-0.088, -0.032, 0.302),
+    "hip_l": (0.066, 0.0, 0.562), "hip_r": (-0.066, 0.0, 0.533),
+    "knee_l": (0.074, -0.012, 0.31), "knee_r": (-0.09, -0.052, 0.298),
     "ankle_l": (0.078, 0.012, 0.078), "ankle_r": (-0.106, 0.004, 0.078),
     "belly": (0.0, -0.004, 0.625), "chest": (0.0, 0.006, 0.715),
-    "shoulder_l": (0.112, 0.012, 0.79), "shoulder_r": (-0.112, 0.012, 0.795),
+    "shoulder_l": (0.112, 0.012, 0.783), "shoulder_r": (-0.112, 0.012, 0.806),
     "elbow_l": (0.162, 0.026, 0.652), "elbow_r": (-0.252, 0.004, 0.742),
     "wrist_l": (0.184, 0.004, 0.528), "wrist_r": (-0.272, -0.03, 0.892),
     "neck": (0.0, 0.01, 0.83),
 }.items()}
 
 # head rotation about the neck pivot (deg, XYZ): chin a touch down, tilt toward the wave, turn to camera
-HEAD_ROT = (-3.0, -7.0, 9.0)
+HEAD_ROT = (-3.0, -11.0, 9.0)
 
 # feet: (ankle, toe direction in XY, deg of outward turn)
-FEET = {"l": ("ankle_l", 8.0), "r": ("ankle_r", -22.0)}
+FEET = {"l": ("ankle_l", 8.0), "r": ("ankle_r", -25.0)}
 
 
 def unit(v):

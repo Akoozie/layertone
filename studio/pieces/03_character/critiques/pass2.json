@@ -1,0 +1,9 @@
+{"pass":2,"overall":4,"scores":{"form":3,"materials":4,"lighting":5,"composition":6,"story":3,"brief":4},"verdict":"revise",
+ "previous_fixes_landed":"partial: eyes bigger, mouth more open, hem poke-through/pinholes fixed, rib + eyelets added, framing + horizon fixed",
+ "fixes":["P1 eyes dead/startled: wire lids, no lower lid, sclera wraps iris, HDRI streak catchlight, shell outline on bridge",
+  "P1 mouth: teeth sausage floating in black hole, no upper lip, detached lower lip, cheeks don't smile",
+  "P1 hair moulded cap with blotches, buns smooth balls without twist or ties, black slit grooves, barcode brows",
+  "P1 hoodie open tube at left shoulder, no real hood (rectangular panel), black slit above hem band, seam ridges",
+  "P2 stiff symmetrical pose, long neck, claw relaxed hand",
+  "P2 flat light (contrast 0.098), backdrop competes, waxy skin"],
+ "strengths":["palette","ribbed hem/cuffs, eyelets, socks, laced sneakers","hero framing, seamless back view, waving silhouette"]}

@@ -95,7 +95,7 @@ def mat_skin(name="Skin", base="#e2a888", sss_radius=(1.0, 0.42, 0.25), sss_scal
     return m
 
 
-def mat_eye(name, iris="#6b4a2b", iris2="#b98a4a", iris_frac=0.62, pupil_frac=0.3):
+def mat_eye(name, iris="#6b4a2b", iris2="#b98a4a", iris_frac=0.66, pupil_frac=0.32):
     """Eyeball in object space: local +Z is the gaze. Sclera, iris with radial fibres,
     dark limbal ring, pupil. iris_frac/pupil_frac are radii as a fraction of the eye radius."""
     m, nt, b = sk.material(name)
@@ -205,7 +205,13 @@ def world_hdri(path, strength=1.0, rotate_deg=0.0, background=None, bg_strength=
     nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"])
     nt.links.new(bg.outputs["Background"], mix.inputs[1])
     nt.links.new(bg2.outputs["Background"], mix.inputs[2])
-    nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+    # glossy rays see a plain dim backdrop instead of the HDRI's strip lights, so eyes get one
+    # clean catchlight (from the disk key) and no streaks
+    mix2 = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(lp.outputs["Is Glossy Ray"], mix2.inputs["Fac"])
+    nt.links.new(mix.outputs["Shader"], mix2.inputs[1])
+    nt.links.new(bg2.outputs["Background"], mix2.inputs[2])
+    nt.links.new(mix2.outputs["Shader"], out.inputs["Surface"])
 
 
 def image_tex(nt, path, colorspace="sRGB", vector=None, scale=1.0):

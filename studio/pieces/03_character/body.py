@@ -52,10 +52,10 @@ def head_rot():
 
 # ------------------------------------------------------------------ hands
 FINGERS = {  # name: (knuckle x, knuckle z, length scale, base radius, spread deg)
-    "index": (0.0205, 0.060, 1.00, 0.0076, 6.0),
-    "middle": (0.0068, 0.063, 1.08, 0.0078, 1.0),
-    "ring": (-0.0068, 0.0605, 1.00, 0.0074, -4.0),
-    "pinky": (-0.0195, 0.0555, 0.80, 0.0066, -11.0),
+    "index": (0.0205, 0.060, 1.00, 0.0089, 6.0),
+    "middle": (0.0068, 0.063, 1.06, 0.0091, 1.0),
+    "ring": (-0.0068, 0.0605, 0.98, 0.0087, -4.0),
+    "pinky": (-0.0195, 0.0555, 0.80, 0.0078, -11.0),
 }
 SEGS = (0.024, 0.0165, 0.0135)
 
@@ -77,7 +77,7 @@ def hand_prims(curl, thumb_curl, spread_mul=1.0):
     """Canonical (local) prims of one hand. curl: dict finger -> 3 joint angles (deg)."""
     P = []
     P.append((round_cone((0, 0.001, -0.05), (0, 0.0, 0.004), 0.0175, 0.0185), 0.012))         # wrist
-    P.append((round_box((0.0, 0.0005, 0.03), (0.0285, 0.0115, 0.032), 0.0105), 0.012))       # palm
+    P.append((round_box((0.0, 0.0005, 0.03), (0.0305, 0.0125, 0.032), 0.011), 0.012))        # palm
     P.append((ellipsoid((0.016, 0.006, 0.018), (0.013, 0.010, 0.02), (0, 0, 0)), 0.01))      # thenar pad
     P.append((ellipsoid((-0.016, 0.006, 0.025), (0.011, 0.008, 0.024)), 0.01))               # outer pad
     tips = {}
@@ -123,8 +123,8 @@ def _place(prim, R, origin):
 HAND_POSES = {
     "r": dict(curl={"index": (4, 6, 4), "middle": (5, 7, 5), "ring": (8, 9, 6), "pinky": (12, 12, 8)},
               thumb_curl=5, spread_mul=1.6),
-    "l": dict(curl={"index": (14, 18, 10), "middle": (18, 22, 12), "ring": (22, 25, 14), "pinky": (26, 28, 16)},
-              thumb_curl=14, spread_mul=0.8),
+    "l": dict(curl={"index": (10, 15, 8), "middle": (18, 25, 12), "ring": (26, 35, 16), "pinky": (34, 45, 20)},
+              thumb_curl=14, spread_mul=0.45),
 }
 
 
@@ -156,20 +156,20 @@ def build_hand(side, voxel=0.0006):
 
 # ------------------------------------------------------------------ legs
 def build_legs(voxel=0.0012):
-    f = Field((-0.17, -0.09, 0.03), (0.15, 0.08, 0.47), voxel)
+    f = Field((-0.17, -0.12, 0.03), (0.15, 0.08, 0.47), voxel)
     for s in ("l", "r"):
         hip, knee, ank = J["hip_" + s], J["knee_" + s], J["ankle_" + s]
         f.add(round_cone(hip, knee, 0.05, 0.037), k=0.01)
-        f.add(sphere(knee + np.array([0, -0.004, 0]), 0.037), k=0.012)
+        f.add(sphere(knee + np.array([0, -0.002, 0]), 0.0345), k=0.014)
         f.add(round_cone(knee, ank, 0.035, 0.024), k=0.01)
         calf = knee + (ank - knee) * 0.3 + np.array([0, 0.012, 0])
         f.add(ellipsoid(calf, (0.034, 0.032, 0.06)), k=0.03)
-        f.add(sphere(knee + np.array([0, -0.026, 0.004]), 0.016), k=0.01)  # kneecap
+        f.add(sphere(knee + np.array([0, -0.024, 0.004]), 0.012), k=0.012)  # kneecap
     return f
 
 
 def build_socks(voxel=0.0012):
-    f = Field((-0.17, -0.09, 0.03), (0.15, 0.08, 0.27), voxel)
+    f = Field((-0.17, -0.12, 0.03), (0.15, 0.08, 0.27), voxel)
     for s in ("l", "r"):
         knee, ank = J["knee_" + s], J["ankle_" + s]
         top = knee + (ank - knee) * 0.32
@@ -220,7 +220,7 @@ def build_shoes(voxel=0.001):
         f_up.intersect(sdf.halfspace((0, 0, 0.021), (0, 0, -1)), k=0.0)
         for i in range(4):
             p = heel_c + fwd * (0.052 + i * 0.016)
-            zt = 0.087 - i * 0.0078
+            zt = 0.09 - i * 0.0078
             laces.append([p - side * 0.017 + up * (zt - 0.003), p + up * (zt + 0.0035),
                           p + side * 0.017 + up * (zt - 0.003)])
     return f_up, f_sole, laces
@@ -233,11 +233,17 @@ def build_shorts(voxel=0.0015):
     for s in ("l", "r"):
         hip, knee = J["hip_" + s], J["knee_" + s]
         end = hip + (knee - hip) * 0.62
-        f.add(round_cone(hip + np.array([0, 0, 0.01]), end, 0.068, 0.06), k=0.04)
+        f.add(round_cone(hip - np.array([0, 0, 0.005]), end, 0.061, 0.059), k=0.04)
         # rolled hem: torus at the end of each leg
         f.add(torus(end, 0.058, 0.0075, frame_of(knee - hip)), k=0.005)
         f.sub(halfplane_below(end, knee - hip), k=0.003)
     f.displace(_wave_noise(14, 0.06, 0.0018, 3))
+    for s in ("l", "r"):   # outer side seams and a front fly seam
+        hip, knee = J["hip_" + s], J["knee_" + s]
+        sg = np.sign(hip[0])
+        a, b = hip + np.array([sg * 0.06, 0, 0.03]), hip + (knee - hip) * 0.6 + np.array([sg * 0.058, 0, 0])
+        f.sub(round_cone(a, b, 0.0011, 0.0011), k=0.0016)
+    f.sub(round_cone((0.01, -0.092, 0.565), (0.0, -0.09, 0.505), 0.001, 0.001), k=0.0015)
     return f
 
 
@@ -250,60 +256,88 @@ def halfplane_below(p, axis):
 
 
 # ------------------------------------------------------------------ hoodie
+def _rib(axis_c, axis, n, amp):
+    """Rib-knit grooves running along `axis` (n ribs around the circumference)."""
+    R = sdf.frame(axis)
+    c = np.asarray(axis_c)
+
+    def fn(X, Y, Z):
+        dx, dy, dz = X - c[0], Y - c[1], Z - c[2]
+        lx = dx * R[0, 0] + dy * R[1, 0] + dz * R[2, 0]
+        ly = dx * R[0, 1] + dy * R[1, 1] + dz * R[2, 1]
+        return amp * np.sin(np.arctan2(ly, lx) * n)
+    return fn
+
+
 def build_hoodie(voxel=0.0015):
     f = Field((-0.36, -0.15, 0.47), (0.28, 0.2, 0.94), voxel)
     f.add(ellipsoid((0, 0.008, 0.715), (0.135, 0.098, 0.12)), k=0.0)                 # chest
-    f.add(ellipsoid((0, 0.0, 0.615), (0.132, 0.104, 0.105)), k=0.05)                 # belly, roomy
-    f.add(ellipsoid((0, 0.004, 0.545), (0.128, 0.1, 0.05)), k=0.04)                  # hem area
+    f.add(ellipsoid((0, 0.0, 0.615), (0.134, 0.106, 0.105)), k=0.05)                 # belly, roomy
+    f.add(ellipsoid((0, 0.004, 0.535), (0.143, 0.111, 0.075)), k=0.04)               # hem area clears the shorts
     for s in ("l", "r"):
         sh, el, wr = J["shoulder_" + s], J["elbow_" + s], J["wrist_" + s]
         f.add(sphere(sh, 0.058), k=0.04)
         f.add(round_cone(sh, el, 0.052, 0.045), k=0.03)
-        f.add(sphere(el, 0.047), k=0.02)                                              # bunching at the elbow
-        cuff = wr + unit(el - wr) * 0.022
-        f.add(round_cone(el, cuff, 0.045, 0.041), k=0.02)
-        f.add(round_cone(cuff, wr + unit(wr - el) * 0.004, 0.026, 0.0245), k=0.012)   # ribbed cuff
-    # hood bunched behind the neck + collar roll
-    f.add(torus((0, 0.016, 0.826), 0.058, 0.021, (12, 0, 0)), k=0.03)
-    f.add(ellipsoid((0, 0.096, 0.765), (0.094, 0.034, 0.08), (-22, 0, 0)), k=0.035)  # hood lying on the back
-    f.add(torus((0, 0.07, 0.8), 0.072, 0.012, (-60, 0, 0)), k=0.012)                 # hood rim fold
-    for i in range(8):                                                                # centre seam
-        z = 0.84 - i * 0.016
-        y = 0.083 + 0.035 * math.sin(min(1.0, i / 4) * math.pi / 2)
-        f.sub(round_cone((0, y, z), (0, y + 0.004, z - 0.016), 0.0013, 0.0013), k=0.002)
+        f.add(sphere(el, 0.046), k=0.02)
+        cuff = wr + unit(el - wr) * 0.034
+        f.add(round_cone(el, cuff, 0.045, 0.04), k=0.02)
+        f.add(round_cone(cuff, wr + unit(wr - el) * 0.003, 0.0265, 0.0255), k=0.01)  # 3.5 cm ribbed cuff
+    # collar roll + folded-down hood: a cup-shaped double layer lying on the upper back
+    f.add(torus((0, 0.016, 0.826), 0.056, 0.019, (12, 0, 0)), k=0.03)
+    # folded-down hood: a thick U-shaped roll from the eyelets, over the shoulders, down the back
+    u = [(0.045, -0.062, 0.808), (0.07, -0.02, 0.83), (0.083, 0.035, 0.822), (0.078, 0.085, 0.79),
+         (0.058, 0.118, 0.738), (0.03, 0.134, 0.69), (0.0, 0.138, 0.675)]
+    path = [np.array(p) for p in u] + [np.array((-p[0], p[1], p[2])) for p in reversed(u[:-1])]
+    radii = [0.014, 0.018, 0.021, 0.022, 0.021, 0.02, 0.02, 0.02, 0.021, 0.022, 0.021, 0.018, 0.014]
+    for i in range(len(path) - 1):
+        f.add(round_cone(path[i], path[i + 1], radii[i], radii[i + 1]), k=0.012)
+    f.add(ellipsoid((0, 0.098, 0.755), (0.07, 0.03, 0.06), (-20, 0, 0)), k=0.03)     # hood fabric inside the U
+    for i in range(len(path) - 1):    # fold line along the top of the roll
+        a_, b_ = path[i] + np.array([0, 0, radii[i] * 0.9]), path[i + 1] + np.array([0, 0, radii[i + 1] * 0.9])
+        f.sub(round_cone(a_, b_, 0.0013, 0.0013), k=0.003)
     f.sub(round_cone((0, 0.012, 0.79), (0, 0.004, 0.95), 0.0485, 0.0485), k=0.008)    # neck hole
-    # hem cut + ribbed band
-    f.intersect(sdf.halfspace((0, 0, 0.505), (0, 0, -1)), k=0.004)
-    f.displace(lambda X, Y, Z: -0.0035 * np.clip(1 - np.abs(Z - 0.519) / 0.014, 0, 1) ** 0.5,
-               region=((-0.145, -0.15, 0.49), (0.145, 0.15, 0.54)))                    # ribbed hem band
-    # kangaroo pocket: raised panel on the belly front
-    pk = custom(lambda X, Y, Z: np.maximum(np.maximum(np.abs(X) - (0.075 - (Z - 0.56) * 0.35), np.abs(Z - 0.6) - 0.042),
-                                           ellipsoid((0, 0.0, 0.615), (0.1355, 0.1075, 0.108))(X, Y, Z)),
-                (-0.12, -0.13, 0.54), (0.12, -0.02, 0.66))
-    f.add(pk, k=0.002)
-    # folds: gravity drape on the body, rings on the sleeves
-    f.displace(_wave_noise(18, 0.09, 0.0018, 11))
+    # hem cut + 4 cm ribbed band, slightly pinched in
+    f.intersect(sdf.halfspace((0, 0, 0.5), (0, 0, -1)), k=0.004)
+    band = lambda X, Y, Z: np.clip(1 - np.abs(Z - 0.52) / 0.02, 0, 1) ** 0.3
+    f.displace(lambda X, Y, Z: band(X, Y, Z) * (0.0025 + 0.0006 * np.sin(np.arctan2(Y, X) * 110)),
+               region=((-0.15, -0.15, 0.49), (0.15, 0.15, 0.545)))
+    # kangaroo pocket: raised 3.5 mm panel with slanted side openings
+    def pocket(X, Y, Z):
+        w = 0.078 - (Z - 0.555) * 0.4
+        panel = np.maximum(np.maximum(np.abs(X) - w, np.abs(Z - 0.6) - 0.045),
+                           ellipsoid((0, 0.0, 0.615), (0.1375, 0.1095, 0.1085))(X, Y, Z))
+        return panel
+    f.add(custom(pocket, (-0.12, -0.13, 0.54), (0.12, -0.02, 0.66)), k=0.0015)
+    for sg in (-1, 1):
+        for i in range(6):
+            z0 = 0.575 + i * 0.01
+            x0 = sg * (0.078 - (z0 - 0.555) * 0.4 - 0.0045)
+            x1 = sg * (0.078 - (z0 + 0.01 - 0.555) * 0.4 - 0.0045)
+            f.sub(round_cone((x0, -0.112 + abs(x0) * 0.25, z0), (x1, -0.112 + abs(x1) * 0.25, z0 + 0.01),
+                             0.0012, 0.0012), k=0.0015)
+    # folds: soft drape on the body, a few vertical folds above the hem
+    f.displace(_wave_noise(14, 0.14, 0.0011, 11))
+    for xs in (-0.06, 0.035, 0.09):   # three soft folds gathering above the hem band
+        f.sub(ellipsoid((xs, -0.112, 0.565), (0.006, 0.012, 0.03), (0, 0, 0)), k=0.012)
     for s in ("l", "r"):
         sh, el, wr = J["shoulder_" + s], J["elbow_" + s], J["wrist_" + s]
+        crook = unit(unit(sh - el) + unit(wr - el))
+        noise = _wave_noise(10, 0.06, 0.0022, 20 + int(sh[0] > 0))
 
-        noise = _wave_noise(12, 0.045, 0.0038, 20 + int(sh[0] > 0))
-
-        def sleeve_folds(X, Y, Z, a=el, b=wr, sh=sh, noise=noise):
-            t1 = _seg_coord(X, Y, Z, a, b)
-            t2 = _seg_coord(X, Y, Z, sh, a)
-            w = np.clip(1 - np.abs(t1 - 0.35) * 1.8, 0, 1) + np.clip(1 - np.abs(t2 - 0.85) * 2.5, 0, 1)
-            return np.clip(w, 0, 1) * noise(X, Y, Z)
+        def sleeve_folds(X, Y, Z, el=el, wr=wr, sh=sh, crook=crook, noise=noise):
+            t1 = _seg_coord(X, Y, Z, el, wr)
+            t2 = _seg_coord(X, Y, Z, sh, el)
+            dot = (X - el[0]) * crook[0] + (Y - el[1]) * crook[1] + (Z - el[2]) * crook[2]
+            inner = np.clip(dot / 0.035 + 0.3, 0, 1)
+            near = np.exp(-((np.sqrt((X - el[0]) ** 2 + (Y - el[1]) ** 2 + (Z - el[2]) ** 2)) / 0.06) ** 2)
+            rings = 0.0032 * inner * near * np.sin(np.where(dot > 0, t1, -t2) * 38.0)
+            return rings + noise(X, Y, Z) * np.clip(1.2 - near, 0, 1)
         lo = np.minimum(np.minimum(sh, el), wr) - 0.07
         hi = np.maximum(np.maximum(sh, el), wr) + 0.07
         f.displace(sleeve_folds, region=(lo, hi))
-    # seams: shoulder seam + pocket edge grooves
-    for s in ("l", "r"):
-        sh = J["shoulder_" + s]
-        sg = np.sign(sh[0])
-        for i in range(10):
-            a = sh + np.array([-sg * 0.02, -0.06 + i * 0.013, 0.035 - abs(i - 4.5) * 0.004])
-            b = a + np.array([0, 0.013, 0])
-            f.sub(round_cone(a, b, 0.0012, 0.0012), k=0.0016)
+        cuff = wr + unit(el - wr) * 0.034
+        f.displace(_rib(wr, wr - el, 40, 0.0005),
+                   region=(np.minimum(cuff, wr) - 0.03, np.maximum(cuff, wr) + 0.03))
     return f
 
 
@@ -320,73 +354,91 @@ def star_points(c, normal, r_out, r_in, n=5):
 
 
 # ------------------------------------------------------------------ hair (untilted head frame)
-BUNS = [np.array((s * 0.07, 0.03, 1.122)) for s in (-1, 1)]
+_BUN_DIRS = [unit(np.array((s * 0.07, 0.018, 0.102))) for s in (-1, 1)]
+BUNS = [head.HC + d * (head.CRANIUM_R + 0.05) for d in _BUN_DIRS]
+BUN_R = 0.043
+
+
+def _lock(f, path, widths, thick, k=0.004):
+    """A broad, flat lock of hair: flattened ellipsoids along a path, thin along the skull normal."""
+    path = np.asarray(path)
+    for i in range(len(path)):
+        a = path[max(i - 1, 0)]
+        b = path[min(i + 1, len(path) - 1)]
+        along = unit(b - a)
+        nrm = unit(path[i] - head.HC)
+        across = unit(np.cross(nrm, along))
+        nrm = unit(np.cross(along, across))
+        step = np.linalg.norm(b - a) / (2 if 0 < i < len(path) - 1 else 1)
+        Rm = np.stack([across, nrm, along], 1)
+        f.add(ellipsoid(path[i], (widths[i], thick[i], max(step * 0.9, 0.004)), Rm), k=k)
 
 
 def build_hair(voxel=0.0009):
-    f = Field((-0.16, -0.15, 0.86), (0.16, 0.16, 1.2), voxel)
+    f = Field((-0.18, -0.15, 0.86), (0.18, 0.17, 1.24), voxel)
     HC, R = head.HC, head.CRANIUM_R
-    # cap following the skull
-    f.add(sphere(HC + np.array([0, 0.004, 0.004]), R + 0.0075), k=0.0)
-    # keep it off the face and ears: subtract a face mask and the nape
-    face = ellipsoid((0, -0.118, 0.955), (0.112, 0.09, 0.104))
-    f.sub(face, k=0.012)
-    for s in (-1, 1):
-        f.sub(ellipsoid((s * 0.12, 0.018, 0.965), (0.04, 0.034, 0.045)), k=0.012)    # around the ears
-    f.sub(ellipsoid((0, 0.085, 0.885), (0.085, 0.06, 0.05)), k=0.02)                 # nape, hair pulled up
-    # strand grooves combed from the hairline toward the buns
-    rng = np.random.default_rng(5)
-    for i in range(130):
-        th = rng.uniform(-1.0, 1.0) if i < 70 else rng.uniform(1.2, 5.08)   # front, then sides/back
-        el = 0.2 + 0.25 * rng.uniform() if i < 70 else -0.35 + 0.35 * rng.uniform()
-        start_dir = unit((math.sin(th) * 1.05, -math.cos(th) * 0.9, el))
-        start = HC + start_dir * (R + 0.008)
-        bun = BUNS[0] if start[0] < 0 else BUNS[1]
-        pts = []
-        for t in np.linspace(0, 1, 9):
-            p = start * (1 - t) + bun * t
-            p = HC + unit(p - HC) * (R + 0.0085 + 0.012 * math.sin(math.pi * t) * 0.2)
-            pts.append(p)
-        for j in range(len(pts) - 1):
-            f.sub(round_cone(pts[j], pts[j + 1], 0.0012, 0.0012), k=0.0018)
-    # side part with a fringe of tapered locks swept to her right, lying on the skull
+
     def on_skull(az, el, lift):
         d = np.array([math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)])
         return HC + d * (R + lift)
-    for i in range(9):
-        a0, a1 = 0.42 - 0.055 * i, 0.12 - 0.085 * i
-        e0, e1 = 0.95 - 0.02 * i, 0.27 + 0.025 * math.sin(i * 1.7) + 0.01 * i
-        pts, radii = [], []
-        for t in np.linspace(0, 1, 7):
-            tt = t ** 0.8
-            pts.append(on_skull(a0 + (a1 - a0) * tt, e0 + (e1 - e0) * t, 0.0035 + 0.0045 * math.sin(math.pi * t ** 1.4)))
-            radii.append(0.0095 * (1 - t) ** 0.8 + 0.0012)
-        for j in range(len(pts) - 1):
-            f.add(round_cone(pts[j], pts[j + 1], radii[j], radii[j + 1]), k=0.0045)
-    # two loose locks in front of the ears
+    f.add(sphere(HC + np.array([0, 0.004, 0.004]), R + 0.0075), k=0.0)
+    face = ellipsoid((0, -0.118, 0.955), (0.112, 0.09, 0.104))
+    f.sub(face, k=0.012)
     for s in (-1, 1):
-        pts = [np.array((s * 0.098, -0.04, 1.03)), np.array((s * 0.106, -0.05, 0.99)),
-               np.array((s * 0.104, -0.055, 0.955)), np.array((s * 0.096, -0.062, 0.93))]
-        radii = [0.0065, 0.0055, 0.0042, 0.0022]
-        for j in range(3):
-            f.add(round_cone(pts[j], pts[j + 1], radii[j], radii[j + 1]), k=0.004)
-    # buns with twisted strands
-    for b in BUNS:
-        f.add(sphere(b, 0.045), k=0.02)
-
-        def twist(X, Y, Z, b=b):
-            x, y, z = X - b[0], Y - b[1], Z - b[2]
-            r = np.sqrt(x * x + y * y + z * z) + 1e-6
-            ang = np.arctan2(y, x)
-            return 0.0022 * np.sin(7 * ang + 28 * z / 0.045 * 0.5 + 18 * r)
-        f.displace(twist, region=(b - 0.06, b + 0.06))
+        f.sub(ellipsoid((s * 0.12, 0.018, 0.965), (0.04, 0.034, 0.045)), k=0.012)
+    f.sub(ellipsoid((0, 0.08, 0.882), (0.078, 0.06, 0.045)), k=0.02)
+    # a few wide, shallow clump channels sweeping up into the buns (no thin slits)
+    rng = np.random.default_rng(5)
+    for i in range(22):
+        th = rng.uniform(-0.9, 0.9) if i < 8 else rng.uniform(1.3, 4.98)
+        el = 0.25 + 0.2 * rng.uniform() if i < 8 else -0.3 + 0.3 * rng.uniform()
+        start = HC + unit((math.sin(th) * 1.05, -math.cos(th) * 0.9, el)) * (R + 0.008)
+        bun = BUNS[0] if start[0] < 0 else BUNS[1]
+        pts = [HC + unit(start * (1 - t) + bun * t - HC) * (R + 0.0125) for t in np.linspace(0, 0.75, 7)]
+        for j in range(len(pts) - 1):
+            f.sub(round_cone(pts[j], pts[j + 1], 0.0042, 0.0042), k=0.006)
+    # fringe: five broad flat locks from a side part, overlapping down to her right brow
+    for i in range(5):
+        a0, a1 = 0.34 - 0.07 * i, 0.05 - 0.13 * i
+        e0, e1 = 0.98 - 0.05 * i, 0.30 + 0.02 * i
+        n = 9
+        path, widths, thick = [], [], []
+        for t in np.linspace(0, 1, n):
+            tt = t ** 0.85
+            path.append(on_skull(a0 + (a1 - a0) * tt, e0 + (e1 - e0) * t, 0.006 + 0.006 * math.sin(math.pi * t) - 0.002 * i * t))
+            widths.append(0.019 * (1 - t) ** 0.6 + 0.003)
+            thick.append(0.0055 * (1 - 0.6 * t) + 0.0015)
+        _lock(f, path, widths, thick, k=0.0035)
+    # loose locks in front of the ears: one smooth S-curve each
+    for s in (-1, 1):
+        path = [np.array((s * 0.097, -0.035, 1.035)), np.array((s * 0.107, -0.047, 1.0)),
+                np.array((s * 0.103, -0.054, 0.965)), np.array((s * 0.106, -0.058, 0.935)),
+                np.array((s * 0.1, -0.064, 0.915))]
+        widths = [0.009, 0.0085, 0.007, 0.005, 0.0025]
+        thick = [0.0045, 0.0045, 0.004, 0.0032, 0.002]
+        _lock(f, path, widths, thick, k=0.003)
+    # buns: a gathered neck, then a rope of hair coiled 2.5 turns into a dome
+    for d, b in zip(_BUN_DIRS, BUNS):
+        f.add(round_cone(HC + d * (R + 0.002), HC + d * (R + 0.022), 0.03, 0.026), k=0.01)
+        Rm = sdf.frame(d)
+        f.add(sphere(b, BUN_R * 0.62), k=0.01)
+        pts, radii = [], []
+        for t in np.linspace(0, 1, 60):
+            ang = t * 2.5 * 2 * math.pi
+            rad = BUN_R * (0.72 - 0.62 * t)
+            h = BUN_R * (-0.35 + 0.95 * math.sin(t * math.pi / 2))
+            lp = np.array([rad * math.cos(ang), rad * math.sin(ang), h])
+            pts.append(b + Rm @ lp)
+            radii.append(BUN_R * (0.36 - 0.12 * t))
+        for j in range(len(pts) - 1):
+            f.add(round_cone(pts[j], pts[j + 1], radii[j], radii[j + 1]), k=0.003)
     return f
 
 
 def bun_ties():
-    """Hair-tie ring centres/axes at the base of each bun (untilted head frame)."""
+    """Hair-tie ring centres/axes/radius where each bun meets the head (untilted frame)."""
     out = []
-    for b in BUNS:
-        axis = unit(b - head.HC)
-        out.append((b - axis * 0.036, axis))
+    for d, b in zip(_BUN_DIRS, BUNS):
+        c = head.HC + d * (head.CRANIUM_R + 0.017)
+        out.append((c, d))
     return out

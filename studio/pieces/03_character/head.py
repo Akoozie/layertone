@@ -13,20 +13,20 @@ from sdf import Field, custom, ellipsoid, round_cone, sphere
 # ------------------------------------------------------------------ layout
 HC = np.array([0.0, 0.012, 1.02])       # cranium centre
 CRANIUM_R = 0.118
-EYE_R = 0.0235
-EYE_SEP = 0.043                          # half distance between eye centres
+EYE_R = 0.026
+EYE_SEP = 0.047                          # half distance between eye centres
 EYE_Z = 0.988
-EYE_Y = -0.0855
+EYE_Y = -0.0835
 EYE_YAW = 7.0                            # deg, eyes face slightly outward
-LID_T = 0.0028                           # lid thickness
+LID_T = 0.0052                           # lid thickness
 UPPER_OPEN = 47.0                        # deg above the eye axis
-LOWER_OPEN = 33.0                        # deg below
-LID_INSET = 0.003                       # pulls the eye corners in (narrower opening)
+LOWER_OPEN = 31.0                        # deg below
+LID_INSET = 0.0016                      # pulls the eye corners in (narrower opening)
 LID_TILT = 3.0                           # deg, outer corner up
 NECK_PIVOT = np.array([0.0, 0.01, 0.885])
 MOUTH_Z = 0.932
 MOUTH_SURF = -0.115
-MOUTH_W = 0.021
+MOUTH_W = 0.026
 
 
 def eye_centres():
@@ -84,10 +84,10 @@ def build(voxel=0.001):
     f.add(sphere(HC, CRANIUM_R))
     f.add(ellipsoid((0, -0.03, 0.975), (0.097, 0.085, 0.092)), k=0.04)           # face block
     for s in (-1, 1):
-        f.add(ellipsoid((s * 0.05, -0.068, 0.95), (0.044, 0.036, 0.037)), k=0.035)  # cheeks
+        f.add(ellipsoid((s * 0.053, -0.07, 0.958), (0.046, 0.038, 0.039)), k=0.035)  # cheeks, pushed up by the smile
     f.add(ellipsoid((0, -0.055, 0.918), (0.052, 0.046, 0.034)), k=0.035)         # jaw
-    f.add(ellipsoid((0, -0.079, 0.905), (0.022, 0.018, 0.016)), k=0.02)          # chin
-    f.add(round_cone((0, 0.016, 0.80), (0, 0.004, 0.93), 0.047, 0.044), k=0.03)  # neck
+    f.add(ellipsoid((0, -0.078, 0.903), (0.019, 0.017, 0.015)), k=0.02)          # chin
+    f.add(round_cone((0, 0.016, 0.80), (0, 0.004, 0.93), 0.05, 0.044), k=0.04)   # neck, flaring into the collar
     # brow ridge, very soft
     for s in (-1, 1):
         f.add(ellipsoid((s * 0.04, -0.09, 1.02), (0.03, 0.014, 0.012), (0, 0, s * 10)), k=0.02)
@@ -97,6 +97,12 @@ def build(voxel=0.001):
         f.sub(_lid_prim(c, s, cut=True), k=0.003)
     for s, c in zip((-1, 1), eye_centres()):
         f.add(_lid_prim(c, s), k=0.006)
+    for s in (-1, 1):
+        crease = lid_edge(s, True, 16, out=1.0)
+        cc = eye_centres()[0 if s < 0 else 1]
+        crease = cc + (crease - cc) * 1.18 + np.array([0, 0, 0.0035])
+        for i in range(2, len(crease) - 3):
+            f.sub(round_cone(crease[i], crease[i + 1], 0.0009, 0.0009), k=0.0022)
     # --- nose: small button with a soft bridge and nostril wings
     f.add(ellipsoid((0, -0.112, 0.962), (0.0125, 0.012, 0.011)), k=0.012)
     f.add(ellipsoid((0, -0.104, 0.978), (0.006, 0.008, 0.016)), k=0.012)
@@ -107,10 +113,12 @@ def build(voxel=0.001):
     surf = probe_front(f, 0.0, MOUTH_Z)
     global MOUTH_SURF
     MOUTH_SURF = surf
-    f.add(ellipsoid((0, surf + 0.0012, MOUTH_Z + 0.006), (0.016, 0.004, 0.0032)), k=0.005)   # upper lip
-    f.add(ellipsoid((0, surf + 0.0022, MOUTH_Z - 0.0105), (0.0125, 0.0045, 0.0032)), k=0.005)  # lower lip
-    f.sub(custom(lambda X, Y, Z: mouth_cavity(X, Y, Z, surf), (-0.03, surf - 0.02, MOUTH_Z - 0.02),
-                 (0.03, surf + 0.03, MOUTH_Z + 0.02)), k=0.0025)
+    f.add(ellipsoid((0, surf + 0.0010, MOUTH_Z + 0.0062), (0.021, 0.0042, 0.0034)), k=0.005)   # upper lip
+    for s_ in (-1, 1):   # cupid's bow
+        f.add(ellipsoid((s_ * 0.0045, surf + 0.0003, MOUTH_Z + 0.0068), (0.0055, 0.0032, 0.0026)), k=0.003)
+    f.add(ellipsoid((0, surf + 0.0018, MOUTH_Z - 0.0162), (0.017, 0.0055, 0.0046)), k=0.006)  # lower lip, fuller
+    f.sub(custom(lambda X, Y, Z: mouth_cavity(X, Y, Z, surf), (-0.035, surf - 0.02, MOUTH_Z - 0.025),
+                 (0.035, surf + 0.03, MOUTH_Z + 0.022)), k=0.0025)
     # --- ears: shell, helix rim, bowl, lobe; lying back along the skull
     for s_ in (-1, 1):
         rot = (0, s_ * -12, s_ * -22)
@@ -179,15 +187,15 @@ def features(f):
     for s in (-1, 1):
         pts, rad = [], []
         for t in np.linspace(0, 1, 14):
-            x = s * (0.016 + 0.046 * t)
-            z = 1.031 + 0.009 * math.sin(math.pi * (0.15 + 0.85 * t)) - 0.004 * t
+            x = s * (0.017 + 0.05 * t)
+            z = 1.034 + 0.008 * math.sin(math.pi * (0.15 + 0.85 * t)) - 0.003 * t + (0.002 if s > 0 else 0.0) * math.sin(math.pi * t)
             y = probe_front(f, x, z) - 0.0006
             pts.append((x, y, z))
-            rad.append(0.0021 * (1 - 0.55 * t) + 0.0006 * math.sin(math.pi * t))
+            rad.append(0.0052 * (1 - 0.72 * t) + 0.0008 * math.sin(math.pi * t))
         out[f"brow{s}"] = (np.array(pts), np.array(rad))
         up = lid_edge(s, True, 30, out=1.012)
-        rad = 0.00085 * np.sin(np.linspace(0.25, 2.6, len(up))) + 0.0002
-        rad[-6:] += np.linspace(0, 0.0004, 6)
+        rad = 0.0009 + 0.0011 * np.linspace(0, 1, len(up)) ** 1.5
+        rad[:3] *= np.array([0.4, 0.65, 0.85])
         flick = up[-1] + (up[-1] - up[-3]) * 1.6 + np.array([0, 0, 0.0015])
         out[f"lash{s}"] = (np.vstack([up, flick]), np.append(rad, 0.0002))
         lo = lid_edge(s, False, 24, out=1.006)
@@ -197,7 +205,7 @@ def features(f):
 
 def mouth_lines(x):
     """Upper and lower lip lines (z) of the open smile at x; they meet at the corners."""
-    return MOUTH_Z + 0.0035 + 9.0 * x * x, MOUTH_Z - 0.0085 + 37.0 * x * x
+    return MOUTH_Z + 0.0035 + 9.0 * x * x, MOUTH_Z - 0.0135 + 34.2 * x * x
 
 
 def mouth_cavity(X, Y, Z, surf):
@@ -209,10 +217,10 @@ def mouth_cavity(X, Y, Z, surf):
 
 def mouth_parts(surf, voxel=0.0004):
     """Upper teeth and tongue fields, sitting inside the cavity."""
-    teeth = Field((-0.03, surf - 0.01, MOUTH_Z - 0.02), (0.03, surf + 0.03, MOUTH_Z + 0.02), voxel)
-    teeth.add(ellipsoid((0, surf + 0.0135, MOUTH_Z + 0.0022), (0.0175, 0.0115, 0.0042)))
-    teeth.intersect(sdf.halfspace((0, 0, MOUTH_Z - 0.0022), (0, 0, -1)), k=0.0008)
-    tongue = Field((-0.03, surf - 0.01, MOUTH_Z - 0.03), (0.03, surf + 0.035, MOUTH_Z + 0.01), voxel)
-    tongue.add(ellipsoid((0, surf + 0.016, MOUTH_Z - 0.0085), (0.0135, 0.0115, 0.0048)))
-    tongue.sub(ellipsoid((0, surf + 0.012, MOUTH_Z - 0.0035), (0.0015, 0.008, 0.0012)), k=0.002)
+    teeth = Field((-0.035, surf - 0.01, MOUTH_Z - 0.02), (0.035, surf + 0.03, MOUTH_Z + 0.02), voxel)
+    teeth.add(ellipsoid((0, surf + 0.0128, MOUTH_Z + 0.0035), (0.0225, 0.0122, 0.0062)))
+    teeth.intersect(sdf.halfspace((0, 0, MOUTH_Z - 0.0012), (0, 0, -1)), k=0.0008)
+    tongue = Field((-0.035, surf - 0.01, MOUTH_Z - 0.03), (0.035, surf + 0.035, MOUTH_Z + 0.01), voxel)
+    tongue.add(ellipsoid((0, surf + 0.017, MOUTH_Z - 0.0125), (0.0165, 0.013, 0.005)))
+    tongue.sub(ellipsoid((0, surf + 0.012, MOUTH_Z - 0.0075), (0.0015, 0.008, 0.0012)), k=0.002)
     return teeth, tongue

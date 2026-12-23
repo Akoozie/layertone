@@ -125,9 +125,18 @@ def striped_socks(name):
 def mat_hair(name="Hair"):
     m, nt, b = sk.material(name)
     b.inputs["Base Color"].default_value = sk.hex_rgba(P["hair"])
-    b.inputs["Roughness"].default_value = 0.5
-    b.inputs["Coat Weight"].default_value = 0.08
-    b.inputs["Coat Roughness"].default_value = 0.25
+    b.inputs["Roughness"].default_value = 0.48
+    b.inputs["Coat Weight"].default_value = 0.0
+    b.inputs["Anisotropic"].default_value = 0.6
+    tg = sk.node(nt, "ShaderNodeTangent")
+    tg.direction_type = "RADIAL"
+    tg.axis = "X"                      # strands run front-to-back over the skull, up to the buns
+    nt.links.new(tg.outputs["Tangent"], b.inputs["Tangent"])
+    tcv = sk.node(nt, "ShaderNodeTexCoord")
+    nv = sk.node(nt, "ShaderNodeTexNoise", Scale=60.0, Detail=3.0)
+    nt.links.new(tcv.outputs["Object"], nv.inputs["Vector"])
+    cr = sk.ramp(nt, [(0.3, P["hair"]), (0.7, P["hair2"])])
+    b.inputs["Base Color"].default_value = sk.hex_rgba(P["hair"])
     tc = sk.node(nt, "ShaderNodeTexCoord")
     n = sk.node(nt, "ShaderNodeTexNoise", Scale=1400.0, Detail=2.0)
     nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
@@ -151,7 +160,7 @@ def mat_rubber(name, color):
 
 
 if a.clay:
-    M = {k: clay(k) for k in ("skin", "hair", "hoodie", "shorts", "socks", "upper", "sole", "lace", "tie", "dark", "patch")}
+    M = {k: clay(k) for k in ("skin", "hair", "hoodie", "shorts", "socks", "upper", "sole", "lace", "tie", "dark", "patch", "metal")}
 else:
     M = {
         "skin": mk.mat_skin(sss_scale=P["sss_scale"], rough=P["skin_rough"]),
@@ -165,6 +174,7 @@ else:
         "tie": sk.mat_simple("Tie", P["tie"], 0.55),
         "dark": sk.mat_simple("Lash", "#1a100b", 0.5),
         "patch": sk.mat_simple("Patch", P["patch"], 0.75),
+        "metal": sk.mat_simple("Metal", "#c9c4ba", 0.3, metallic=1.0),
     }
     M["upper"].node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value = 0.2
 iris = sk.mat_simple("IrisClay", "#8a8580", 0.3) if a.clay else mk.mat_eye("Iris", P["iris"], P["iris2"])
@@ -175,12 +185,13 @@ pivot, R = head.NECK_PIVOT, body.head_rot()
 
 
 def tilt(p):
-    return mk.transform_points(p, pivot, R)
+    return mk.transform_points(p, pivot, R) + np.array([0, 0, -P["head_drop"]])   # shorter neck
 
 
 hd = load("head")
 hv = hd["v"]
-ob = mk.mesh_obj("Head", tilt(hv), hd["f"], colors=skin.head_colors(hv, mouth_surf=float(hd["mouth_surf"])))
+ob = mk.mesh_obj("Head", tilt(hv), hd["f"], colors=skin.head_colors(hv, mouth_surf=float(hd["mouth_surf"]),
+                                                             brows=[(hd[f"brow{s}_p"], hd[f"brow{s}_r"]) for s in (-1, 1)]))
 sk.assign(ob, M["skin"])
 if a.clay:
     M["teeth"] = M["tongue"] = M["skin"]
@@ -192,9 +203,11 @@ for nm in ("teeth", "tongue"):
 hr = load("hair")
 sk.assign(mk.mesh_obj("Hair", tilt(hr["v"]), hr["f"]), M["hair"])
 cam_hero = np.array(spec["cameras"]["hero"]["position"])
+mid = tilt(np.mean(head.eye_centres(), 0)[None])[0]
+look_at = mid + (cam_hero - mid) / np.linalg.norm(cam_hero - mid) * P["gaze_dist"]   # both eyes on one point
 for s, c in zip((-1, 1), head.eye_centres()):
     cw = tilt(c[None])[0]
-    g = cam_hero - cw
+    g = look_at - cw
     mk.eye(f"Eye{s}", cw, head.EYE_R, g / np.linalg.norm(g), iris, cornea)
 
 
@@ -219,12 +232,12 @@ def tube(name, pts, radii, mat, resolution=6):
 
 
 for s in (-1, 1):
-    for k in ("brow", "lash", "lowlash"):
-        tube(f"{k}{s}", tilt(hd[f"{k}{s}_p"]), hd[f"{k}{s}_r"], M["hair"] if k == "brow" else M["dark"])
+    for k in ("lash", "lowlash"):
+        tube(f"{k}{s}", tilt(hd[f"{k}{s}_p"]), hd[f"{k}{s}_r"], M["dark"])
 for c, axis in body.bun_ties():
     cw = tilt(c[None])[0]
     aw = R @ axis
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.026, minor_radius=0.0055, major_segments=64, minor_segments=16,
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.0285, minor_radius=0.0062, major_segments=64, minor_segments=16,
                                      location=cw)
     t = bpy.context.active_object
     t.rotation_mode = "QUATERNION"
@@ -239,14 +252,14 @@ for side in ("l", "r"):
     hnd = load("hand_" + side)
     sk.assign(mk.mesh_obj("Hand_" + side, hnd["v"], hnd["f"], colors=skin.hand_colors(hnd["v"], hnd["nails"])), M["skin"])
 lg = load("legs")
-sk.assign(mk.mesh_obj("Legs", lg["v"], lg["f"], colors=skin.flat(lg["v"])), M["skin"])
+sk.assign(mk.mesh_obj("Legs", lg["v"], lg["f"], colors=skin.leg_colors(lg["v"], [J["knee_l"] + (0, -0.03, 0), J["knee_r"] + (0, -0.03, 0)])), M["skin"])
 for name, mat in (("socks", "socks"), ("shorts", "shorts"), ("hoodie", "hoodie"), ("shoes_up", "upper"),
                   ("shoes_sole", "sole")):
     d = load(name)
     sk.assign(mk.mesh_obj(name.title(), d["v"], d["f"]), M[mat])
 _, _, laces = body.build_shoes(0.02)
 for i, row in enumerate(laces):
-    tube(f"lace{i}", np.array(row), [0.0022, 0.0026, 0.0022], M["lace"])
+    tube(f"lace{i}", np.array(row), [0.0038, 0.0042, 0.0038], M["lace"])
 # hoodie drawstrings hanging from the collar
 for s in (-1, 1):
     top = np.array([s * 0.024, -0.075, 0.795])
@@ -255,6 +268,12 @@ for s in (-1, 1):
     tube(f"cord{s}", pts, [0.0028] * 4, M["lace"])
     tip = pts[-1]
     tube(f"aglet{s}", np.array([tip, tip + (0, -0.002, -0.016)]), [0.0034, 0.0032], M["tie"])
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.0048, minor_radius=0.0016, location=top + (0, -0.002, 0.001))
+    ey = bpy.context.active_object
+    ey.rotation_euler = (math.radians(80), 0, 0)
+    for p in ey.data.polygons:
+        p.use_smooth = True
+    sk.assign(ey, M["metal"])
 # chest patch: a small embroidered star on her left chest
 st = body.star_points(np.array([0.062, -0.11, 0.72]), np.array([0.25, -1.0, 0.05]), 0.02, 0.009)
 bpy.ops.mesh.primitive_circle_add(vertices=10, radius=1.0, fill_type="NGON")
@@ -270,7 +289,7 @@ bev.segments = 3
 sk.assign(star, M["patch"])
 
 # ------------------------------------------------------------------ stage, lights, cameras
-sk.studio_sweep(width=5.0, front=2.5, back=1.4, height=2.6, radius=0.6, color=P["backdrop"])
+sweep = sk.studio_sweep(width=9.0, front=4.0, back=1.6, height=3.2, radius=1.5, color=P["backdrop"])
 L = P["lights"]
 sk.three_point_lights(center=(0, 0, 0.7), scale=L["scale"], key=L["key"], fill_ratio=L["fill_ratio"],
                       rim=L["rim"], key_size=L["key_size"], rim_spread=L["rim_spread"],
@@ -285,7 +304,28 @@ size = tuple(spec["render_size"])
 if a.preview:
     size = (size[0] // 2, size[1] // 2)
 cams = [c for c in a.cams.split(",") if c] or None
-times = sk.render_all(spec, OUT, samples=samples, size=size, cams=cams, exposure=P.get("exposure", 0.0))
+for l in bpy.data.lights:
+    if l.name == "Key":
+        l.shape = "DISK"            # round catchlights in the eyes
+        l.size = L["key_size"] * L["scale"]
+light_home = {o: (tuple(o.location), tuple(o.rotation_euler)) for o in bpy.data.objects if o.type == "LIGHT"}
+for o in light_home:
+    o.rotation_mode = "XYZ"
+light_home = {o: (tuple(o.location), tuple(o.rotation_euler)) for o in light_home}
+times = {}
+for cn, cs in spec["cameras"].items():
+    if cams and cn not in cams:
+        continue
+    # turn the sweep so its curved wall is behind the subject for this camera (no horizon line)
+    # and turn the lights with it, like a photographer re-setting the softboxes per shot
+    v = np.array(cs["target"]) - np.array(cs["position"])
+    ang = math.atan2(v[1], v[0]) - math.pi / 2
+    sweep.rotation_euler = (0, 0, ang)
+    for lo, (loc, rot) in light_home.items():
+        c, s_ = math.cos(ang), math.sin(ang)
+        lo.location = (c * loc[0] - s_ * loc[1], s_ * loc[0] + c * loc[1], loc[2])
+        lo.rotation_euler = (rot[0], rot[1], rot[2] + ang)
+    times.update(sk.render_all({"cameras": {cn: cs}}, OUT, samples=samples, size=size, exposure=P.get("exposure", 0.0)))
 sk.save_blend(OUT / "scene.blend")
 nv = sum(len(o.data.vertices) for o in bpy.data.objects if o.type == "MESH")
 (OUT / "build_report.json").write_text(json.dumps({"render_seconds": times, "mesh_vertices": nv,
