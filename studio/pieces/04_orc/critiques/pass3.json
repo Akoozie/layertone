@@ -1,0 +1,9 @@
+{"pass": 3, "critic": "Sonnet, independent", "scores": {"form": 2, "materials": 4, "lighting": 5, "composition": 4, "story": 2, "brief": 3}, "overall": 2, "verdict": "revise",
+ "landed": ["stray hair rods removed (automated check)", "no breast shapes", "portrait framing and exposure"],
+ "fixes": [
+  {"priority": 1, "problem": "face still a smooth toy mask: ring lids, crease lines, soft nose, no lower lip, tusks stuck on the beard", "change": "stop tuning brushes; a high-res head with controllable topology or a parametric head cage, gated on a clay likeness check vs ref_4/5"},
+  {"priority": 1, "problem": "torso is assembled primitives: ledge pecs, stamped abs, lat flaps, trap cone swallowing the neck, balloon arms", "change": "one continuous anatomical surface (fitted body cage or large smooth unions + carved grooves)"},
+  {"priority": 1, "problem": "back hair a flat painted fringe with a hole", "change": "free-hanging 5-7 cm mass to the shoulder blades, bun 1.6x"},
+  {"priority": 2, "problem": "gear placeholder", "change": "separate thick parts, rims, straps, rivets, pockets, seams"},
+  {"priority": 2, "problem": "glossy plastic skin", "change": "pores, wrinkles, veins, cavity darkening, warm extremities"},
+  {"priority": 3, "problem": "flat fill", "change": "fill half, key:fill 4:1, rim 1.5x key, darker backdrop"}]}

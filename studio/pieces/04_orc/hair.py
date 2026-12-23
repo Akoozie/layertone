@@ -207,7 +207,7 @@ def main(cache):
     groups.update(scalp(v, field))
     groups["bun"] = (bun(), 0.00012, 0.0001)
     groups.update(beard(v, field))
-    limits = {"scalp": 0.03, "bun": 0.06, "beard": 0.07, "moustache": 0.03, "back": 0.06}
+    limits = {"scalp": 0.03, "bun": 9.0, "beard": 0.07, "moustache": 0.03, "back": 0.06}
     nose_y = O[1] - 0.16
     for name, (P, r0, r1) in list(groups.items()):
         far = field(P.reshape(-1, 3)).reshape(P.shape[:2]).max(1) > limits[name]

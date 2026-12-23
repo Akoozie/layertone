@@ -50,6 +50,7 @@ CPU only: 960×720 at 128 samples is about 90 s per camera on 4 cores.
 | 01 | Coffee mug | lathe, booleans, fillets, procedural ceramic/cork/liquid | 3 passes, critic 4 → 4 → 5/10 |
 | 02 | Desk lamp | hard-surface assembly, metal, glass, emission, mood light | 3 passes, critic 4 → 5 → 5/10 |
 | 03 | 3D character "Juni" | organic modelling by hand: SDF clay modeller (`pieces/03_character/sdf.py`), no AI mesh generator or base mesh; Poly Haven HDRI + scanned fabrics | 3 passes, critic 3 → 4 → 4/10 |
+| 04 | Realistic orc warrior (from Ako's 6-panel reference) | code only: muscle SDFs, sculpt-stroke face relief (`pieces/04_orc/relief.py`), ~54k hair-curve strands, gear as shells of the body SDF; `compare.py` puts the reference over the renders | 3 passes, critic 2 → 1 → see `critiques/pass3.json` |
 
 ## Lessons (read before building)
 
