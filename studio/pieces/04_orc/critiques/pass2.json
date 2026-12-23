@@ -1,0 +1,9 @@
+{"pass": 2, "critic": "Sonnet, independent", "scores": {"form": 2, "materials": 4, "lighting": 5, "composition": 3, "story": 2, "brief": 2}, "overall": 1, "verdict": "revise",
+ "landed": ["strap buckle, boss, rivets", "belt buckle", "pauldron spike removed", "skin blotches reduced", "iron grey", "dark floor band"],
+ "fixes": [
+  {"priority": 1, "problem": "~1 m hair strands shoot forward out of the face (back-hair guides leaving the head grid)", "change": "clamp projection steps, prune strands far from skin, automated check"},
+  {"priority": 1, "problem": "chest reads as female breasts: hemispheres on the outer pecs, doubled sternum ridge", "change": "flat fan pec slabs, straight lower edge, one sternum groove"},
+  {"priority": 1, "problem": "torso slab, lat flaps with a notch, tube waist, blank back with a dimple", "change": "continuous lat taper, waist +25%, trap slope, deeper abs, spine furrow, scapulae"},
+  {"priority": 1, "problem": "face still a toy mask: stamped frown slits, ring-lid eyes, mush nose, tusks pasted, paddle ears", "change": "brow 2.5 cm proud, deeper eyes, delete slits, 6.5 cm nose, lower lip, tusks from lip corners, ears 30% smaller"},
+  {"priority": 2, "problem": "gear placeholder: pauldron cap, strap end hangs free, plain bracers, egg knee plates, thin boots", "change": "rimmed riveted plates, closed strap, flared bracers, boot shaft +50%"},
+  {"priority": 3, "problem": "portraits framed too tight, hands cropped, wall washed out", "change": "portrait camera x1.4 back and 15 cm lower, arms lower, mean luma ~0.45"}]}

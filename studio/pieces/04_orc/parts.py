@@ -19,8 +19,8 @@ PARTS = {
     "head": (lambda v: (head.build(v), {}), 0.0007, 0.0015),
     # name: (builder -> (Field, extras dict), voxel, fast voxel)
     "torso": (lambda v: (anatomy.build_torso(v), {}), 0.0018, 0.004),
-    "hand_l": (lambda v: (lambda f, n: (f, {"nails": n}))(*anatomy.build_hand("l", v)), 0.0008, 0.0018),
-    "hand_r": (lambda v: (lambda f, n: (f, {"nails": n}))(*anatomy.build_hand("r", v)), 0.0008, 0.0018),
+    "hand_l": (lambda v: (lambda f, n: (f, {"nails": n}))(*anatomy.build_hand("l", v)), 0.0011, 0.002),
+    "hand_r": (lambda v: (lambda f, n: (f, {"nails": n}))(*anatomy.build_hand("r", v)), 0.0011, 0.002),
 }
 
 

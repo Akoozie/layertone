@@ -64,13 +64,13 @@ def _arm_prims(side):
         return E + Ff @ np.array([x, y, t * Lf])
 
     P = []
-    P.append((round_cone(S + (0, 0, 0.01), E, 0.072, 0.056), 0.04))                   # humerus core
+    P.append((round_cone(S + (0, 0, 0.01), E, 0.084, 0.064), 0.04))                   # humerus core
     # deltoid: lateral, anterior, posterior heads, wrapping the shoulder cap
-    P.append((ellipsoid(U(0.03, 0.0, 0.13), (0.085, 0.092, 0.14), Fu), 0.06))
+    P.append((ellipsoid(U(0.03, 0.0, 0.13), (0.097, 0.104, 0.155), Fu), 0.06))
     P.append((ellipsoid(U(0.005, -0.055, 0.12), (0.06, 0.055, 0.13), Fu @ rot(-10, 0, 0)), 0.035))
     P.append((ellipsoid(U(0.01, 0.06, 0.13), (0.06, 0.055, 0.13), Fu @ rot(10, 0, 0)), 0.035))
-    P.append((ellipsoid(U(-0.01, -0.04, 0.56), (0.055, 0.055, 0.15), Fu), 0.022))       # biceps
-    P.append((ellipsoid(U(0.0, 0.045, 0.48), (0.06, 0.056, 0.17), Fu @ rot(-4, 0, 0)), 0.022))  # triceps
+    P.append((ellipsoid(U(-0.01, -0.05, 0.55), (0.068, 0.07, 0.16), Fu), 0.022))       # biceps
+    P.append((ellipsoid(U(0.0, 0.052, 0.47), (0.07, 0.066, 0.18), Fu @ rot(-4, 0, 0)), 0.022))  # triceps
     P.append((ellipsoid(U(0.04, 0.035, 0.42), (0.03, 0.04, 0.12), Fu), 0.014))           # triceps lateral head
     P.append((ellipsoid(U(0.045, -0.01, 0.78), (0.03, 0.035, 0.07), Fu), 0.014))         # brachialis
     # forearm
@@ -94,9 +94,9 @@ def pec_plate():
 
     def fn(X, Y, Z):
         ax = np.abs(X)
-        z_low = 1.392 + 0.55 * np.maximum(ax - 0.015, 0) ** 1.25
-        t = 0.027 * _sstep((Z - z_low) / 0.01 + 0.5) * _sstep((1.6 - Z) / 0.075) \
-            * _sstep((ax - 0.006) / 0.014) * _sstep((0.245 - ax) / 0.08) \
+        z_low = 1.41 + 0.4 * np.maximum(ax - 0.015, 0) ** 1.15
+        t = 0.03 * (1 - 0.65 * _sstep((ax - 0.08) / 0.09) * _sstep((1.47 - Z) / 0.05)) * _sstep((Z - z_low) / 0.01 + 0.5) * _sstep((1.6 - Z) / 0.075) \
+            * (0.35 + 0.65 * _sstep((ax - 0.004) / 0.03)) * _sstep((0.245 - ax) / 0.08) \
             * (0.8 + 0.2 * np.exp(-((Z - 1.45) / 0.05) ** 2)) * _sstep((-Y - 0.0) / 0.06)
         return rib(X, Y, Z) - t
     return custom(fn, (-0.25, -0.24, 1.3), (0.25, 0.0, 1.66))
@@ -113,8 +113,8 @@ def torso_prims():
         P.append((p, k, "sub"))
 
     add(ellipsoid((0, 0.015, 1.425), (0.214, 0.17, 0.205)), 0.0)                           # ribcage
-    add(ellipsoid((0, 0.0, 1.2), (0.152, 0.122, 0.17)), 0.09)                             # waist
-    add(ellipsoid((0, 0.015, 1.04), (0.166, 0.13, 0.12)), 0.07)                           # pelvis
+    add(ellipsoid((0, 0.0, 1.2), (0.172, 0.125, 0.17)), 0.09)                             # waist
+    add(ellipsoid((0, 0.015, 1.04), (0.168, 0.13, 0.12)), 0.07)                           # pelvis
     add(ellipsoid((0, 0.055, 1.5), (0.2, 0.125, 0.14)), 0.06)                              # upper back
     add(round_cone((0, 0.03, 1.56), (0, 0.005, 1.78), 0.105, 0.088), 0.05)                  # neck
     for s in (-1, 1):
@@ -124,20 +124,19 @@ def torso_prims():
         # sternocleidomastoid
         add(round_cone((s * 0.062, 0.02, 1.775), (s * 0.03, -0.07, 1.625), 0.018, 0.013), 0.03)
         # pectoralis major: thick slab, outer edge higher, defined lower border
-        add(ellipsoid((s * 0.15, -0.09, 1.49), (0.06, 0.04, 0.05), rot(0, -s * 30, 0)), 0.04)   # pec into the armpit
         # abdominals: three rows + lower block, barely proud of the waist
         for i, (z, hx, hz) in enumerate(((1.335, 0.04, 0.033), (1.26, 0.041, 0.033), (1.186, 0.04, 0.033),
                                          (1.108, 0.036, 0.038))):
-            add(round_box((s * 0.043, -0.104 + i * 0.002, z), (hx, 0.02, hz), 0.018, rot(0, 0, s * 3)), 0.014)
+            add(round_box((s * 0.043, -0.111 + i * 0.002, z), (hx, 0.02, hz), 0.016, rot(0, 0, s * 3)), 0.012)
         add(ellipsoid((s * 0.1, -0.05, 1.19), (0.04, 0.06, 0.08), rot(0, s * 10, 0)), 0.07)     # obliques
-        add(ellipsoid((s * 0.168, 0.055, 1.44), (0.065, 0.08, 0.13), rot(0, -s * 20, 0)), 0.06)     # lats
+        add(ellipsoid((s * 0.162, 0.055, 1.4), (0.065, 0.08, 0.17), rot(0, -s * 16, 0)), 0.08)     # lats
         add(round_cone((s * 0.036, 0.1, 1.08), (s * 0.034, 0.11, 1.45), 0.034, 0.028), 0.03)      # erectors
         add(ellipsoid((s * 0.105, 0.125, 1.48), (0.08, 0.045, 0.085), rot(0, s * 10, 0)), 0.04)      # scapula / infraspinatus
         for p, k in _arm_prims("l" if s > 0 else "r"):
             add(p, k)
     add(pec_plate(), 0.006)
     sub(round_cone((0, -0.133, 1.37), (0, -0.131, 1.08), 0.004, 0.004), 0.012)                   # linea alba
-    sub(round_cone((0, 0.162, 1.1), (0, 0.168, 1.52), 0.01, 0.008), 0.016)                       # spine groove
+    sub(round_cone((0, 0.16, 1.14), (0, 0.168, 1.52), 0.01, 0.008), 0.03)                       # spine groove
     sub(ellipsoid((0, -0.124, 1.13), (0.006, 0.006, 0.009)), 0.004)                              # navel
     return P
 

@@ -506,7 +506,7 @@
     0.0,
     1.03
    ],
-   "fov_deg": 23.5
+   "fov_deg": 25.5
   },
   "q3": {
    "position": [
@@ -519,7 +519,7 @@
     0.0,
     1.03
    ],
-   "fov_deg": 23.5
+   "fov_deg": 25.5
   },
   "side": {
    "position": [
@@ -532,7 +532,7 @@
     0.0,
     1.03
    ],
-   "fov_deg": 23.5
+   "fov_deg": 25.5
   },
   "back": {
    "position": [
@@ -545,31 +545,31 @@
     0.0,
     1.03
    ],
-   "fov_deg": 23.5
+   "fov_deg": 25.5
   },
   "portrait": {
    "position": [
-    -0.22,
-    -1.55,
-    1.84
+    -0.3,
+    -2.15,
+    1.72
    ],
    "target": [
     0.0,
     -0.05,
-    1.7
+    1.55
    ],
    "fov_deg": 26
   },
   "portrait34": {
    "position": [
-    0.98,
-    -1.2,
-    1.84
+    1.36,
+    -1.66,
+    1.72
    ],
    "target": [
     0.0,
     -0.05,
-    1.7
+    1.55
    ],
    "fov_deg": 26
   }
@@ -580,13 +580,13 @@
   "hdri_rot": 0,
   "backdrop": "#878b92",
   "floor": "#9a9b9e",
-  "exposure": -0.35,
+  "exposure": -0.55,
   "skin": "#5e6236",
   "skin_dark": "#4a4f27",
   "skin_warm": "#6e6c3c",
   "sss_scale": 0.006,
   "skin_rough": 0.48,
-  "pants": "#2c2622",
+  "pants": "#3a3430",
   "strap": "#4a2f1d",
   "boot": "#3d2a1d",
   "metal": "#a39f98",
@@ -614,6 +614,7 @@
    ],
    "rim_size": 1.2,
    "top": 120
-  }
+  },
+  "head_scale": 0.87
  }
 }

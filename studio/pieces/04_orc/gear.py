@@ -96,7 +96,7 @@ def build_pants(voxel=0.002):
 def boot_prims(side):
     s = 1 if side == "l" else -1
     K, A, T = J["knee_" + side], J["ankle_" + side], J["toe_" + side]
-    P = [(round_cone(A + (0, 0, 0.33), A + (0, 0.005, 0.05), 0.082, 0.072), 0.03),
+    P = [(round_cone(A + (0, 0, 0.33), A + (0, 0.005, 0.05), 0.094, 0.08), 0.03),
          (ellipsoid(A + (0, 0.04, 0.22), (0.072, 0.07, 0.13)), 0.03),                    # calf volume
          (round_box((A[0] + s * 0.006, -0.065, 0.065), (0.068, 0.15, 0.055), 0.045, rot(0, 0, -s * 6)), 0.035),
          (ellipsoid((T[0] - s * 0.004, T[1] + 0.005, 0.06), (0.072, 0.085, 0.05)), 0.035)]  # toe box

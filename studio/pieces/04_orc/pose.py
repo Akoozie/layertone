@@ -16,10 +16,10 @@ def unit(v):
 
 def _arm(side):
     s = 1 if side == "l" else -1
-    S = np.array([s * 0.265, 0.005, 1.585])
-    d1 = unit((s * math.sin(math.radians(31)), -0.06, -math.cos(math.radians(31))))
+    S = np.array([s * 0.285, 0.005, 1.585])
+    d1 = unit((s * math.sin(math.radians(27)), -0.07, -math.cos(math.radians(27))))
     E = S + 0.355 * d1
-    d2 = unit((s * math.sin(math.radians(27)), -0.42, -math.cos(math.radians(27))))
+    d2 = unit((s * math.sin(math.radians(22)), -0.45, -math.cos(math.radians(22))))
     W = E + 0.30 * d2
     return S, E, W
 

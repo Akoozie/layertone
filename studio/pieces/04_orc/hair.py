@@ -42,7 +42,7 @@ def project(P, field, target):
     """Move points along the gradient so field(P) == target (above the skin)."""
     for _ in range(2):
         d = field(P)
-        P = P + field.grad(P) * (target - d)[:, None]
+        P = P + field.grad(P) * np.clip(target - d, -0.01, 0.01)[:, None]
     return P
 
 
@@ -50,7 +50,7 @@ def keep_out(P, field, minimum):
     d = field(P)
     m = d < minimum
     if m.any():
-        P[m] = P[m] + field.grad(P[m]) * (minimum - d[m])[:, None]
+        P[m] = P[m] + field.grad(P[m]) * np.clip(minimum - d[m], 0, 0.01)[:, None]
     return P
 
 
@@ -207,7 +207,17 @@ def main(cache):
     groups.update(scalp(v, field))
     groups["bun"] = (bun(), 0.00012, 0.0001)
     groups.update(beard(v, field))
+    limits = {"scalp": 0.03, "bun": 0.06, "beard": 0.07, "moustache": 0.03, "back": 0.06}
+    nose_y = O[1] - 0.16
+    for name, (P, r0, r1) in list(groups.items()):
+        far = field(P.reshape(-1, 3)).reshape(P.shape[:2]).max(1) > limits[name]
+        step = np.linalg.norm(np.diff(P, axis=1), axis=2).max(1) > 0.02
+        front = P[..., 1].min(1) < nose_y - 0.05
+        bad = far | step | front
+        groups[name] = (P[~bad], r0, r1)
+        print("HAIR", name, "pruned", int(bad.sum()))
     for name, (P, r0, r1) in groups.items():
+        assert P[..., 1].min() > nose_y - 0.05, f"{name}: hair in front of the face"
         K = P.shape[1]
         rad = np.linspace(r0, r1, K)[None, :].repeat(len(P), 0)
         np.savez(cache / f"hair_{name}.npz", pts=P.astype(np.float32), radius=rad.astype(np.float32))

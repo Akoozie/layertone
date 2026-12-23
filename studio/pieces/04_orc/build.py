@@ -222,7 +222,7 @@ if a.clay:
 else:
     M = {
         "skin": mat_skin(),
-        "pants": scan("Pants", "fabric_leather_02", P["pants"], scale=4.0, rough_mul=1.25, bump=0.7, edge_wear=0.0,
+        "pants": scan("Pants", "brown_leather", P["pants"], scale=5.0, rough_mul=1.25, bump=0.7, edge_wear=0.0,
                       wear_col="#6b5a4c", coat=0.0),
         "strap": scan("Strap", "brown_leather", P["strap"], scale=3.5, rough_mul=0.95, bump=0.8, edge_wear=0.7,
                       wear_col="#a07a55"),
@@ -239,11 +239,25 @@ else:
 
 
 # ------------------------------------------------------------------ meshes
+HS = P.get("head_scale", 1.0)
+PIV = J["head"] + np.array([0.0, 0.04, -0.17])
+
+
+def HT(p):
+    """Scale the head (and everything on it) about the neck; full scale below the neck."""
+    p = np.asarray(p, float)
+    w = np.clip((p[..., 2:3] - (PIV[2] - 0.07)) / 0.09, 0, 1)
+    w = w * w * (3 - 2 * w)
+    s = 1 + (HS - 1) * w
+    return PIV + (p - PIV) * s
+
+
 skin_parts = {"torso": skin.torso_colors, "head": skin.head_colors, "hand_l": skin.hand_colors, "hand_r": skin.hand_colors}
 for name, fn in skin_parts.items():
     d = load(name)
     extra = {"nails": d["nails"]} if "nails" in d else {}
-    ob = mk.mesh_obj(name.title(), d["v"], d["f"], colors=fn(d["v"], **extra))
+    v = HT(d["v"]) if name == "head" else d["v"]
+    ob = mk.mesh_obj(name.title(), v, d["f"], colors=fn(d["v"], **extra))
     sk.assign(ob, M["skin"])
 gear = {"pants": "pants", "boot_upper": "boot", "boot_sole": "sole", "boot_cuff": "strap", "belt": "strap",
         "strap": "strap", "pauldron": "metal", "bracer_l": "strap", "bracer_r": "strap", "bracer_rim_l": "metal",
@@ -275,7 +289,7 @@ def tube(name, pts, radii, mat, resolution=8, bevel_res=4):
 
 
 for i, (pts, rad) in enumerate(head.tusk_curves()):
-    tube(f"Tusk{i}", pts, rad, M["tusk"], resolution=10)
+    tube(f"Tusk{i}", HT(pts), [r * HS for r in rad], M["tusk"], resolution=10)
 
 # eyes: small, dark amber, both looking at the front camera's lens height
 iris = sk.mat_simple("IrisClay", "#3a3530", 0.3) if a.clay else mk.mat_eye("Iris", "#4a3214", "#9a6a22", 0.62, 0.26)
@@ -283,7 +297,9 @@ cornea = mk.mat_cornea()
 look_at = np.array([0.0, -1.6, 1.8])
 for s, c in zip((-1, 1), head.eyes()):
     g = look_at - c
-    mk.eye(f"Eye{s}", c, head.EYE_R, g / np.linalg.norm(g), iris, cornea, bulge=0.09)
+    c = HT(c)
+    g = look_at - c
+    mk.eye(f"Eye{s}", c, head.EYE_R * HS, g / np.linalg.norm(g), iris, cornea, bulge=0.09)
 
 # buckles, rivets, strap boss
 import hardware  # noqa: E402
@@ -293,14 +309,14 @@ hardware.place(M, CACHE)
 if not a.nohair:
     for p in sorted(CACHE.glob("hair_*.npz")):
         d = np.load(p)
-        curves.strands(p.stem.title(), d["pts"], d["radius"], M["hair"])
+        curves.strands(p.stem.title(), HT(d["pts"]), d["radius"], M["hair"])
     import hair as H  # noqa: E402
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=H.BUN_R * 0.82, location=H.BUN, segments=32, ring_count=16)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=H.BUN_R * 0.82 * HS, location=HT(H.BUN), segments=32, ring_count=16)
     core = bpy.context.active_object
     core.scale = (1, 1, 0.8)
     bpy.ops.object.shade_smooth()
     sk.assign(core, sk.mat_simple("BunCore", "#0b0a09", 0.6))
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.019, minor_radius=0.0065, location=H.BUN_BASE + np.array([0, 0, 0.011]))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.019 * HS, minor_radius=0.0065 * HS, location=HT(H.BUN_BASE + np.array([0, 0, 0.011])))
     bpy.ops.object.shade_smooth()
     sk.assign(bpy.context.active_object, M.get("band", M["strap"]))
 
