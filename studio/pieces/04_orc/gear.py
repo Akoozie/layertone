@@ -68,7 +68,12 @@ def build_pants(voxel=0.002):
     f = body_field(lo, hi, voxel, legs=True)
     X, Y, Z = grid(f)
     d = f.d
-    folds = wave_noise(24, 0.1, 0.0028, 3, aniso=(0.4, 0.4, 1.6))(X, Y, Z)      # mostly horizontal folds
+    # directional folds: near-horizontal ridges, slanting up toward the inner leg, strongest at the
+    # crotch, behind the knees and above the boots
+    ph = wave_noise(10, 0.25, 6.0, 9)(X, Y, Z)
+    xr = np.abs(np.abs(X) - 0.15)
+    mask = 0.35 + np.exp(-((Z - 0.92) / 0.08) ** 2) + 0.8 * np.exp(-((Z - 0.55) / 0.06) ** 2) + 0.6 * np.exp(-((Z - 0.42) / 0.05) ** 2)
+    folds = 0.0022 * mask * np.sin(2 * math.pi * (Z + 0.55 * xr) / 0.07 + ph) ** 3 * (0.6 + 0.4 * np.sin(X * 37 + Y * 23))
     fine = wave_noise(16, 0.04, 0.0006, 4)(X, Y, Z)
     bunch = np.zeros_like(X)
     for s in ("l", "r"):
@@ -91,10 +96,10 @@ def build_pants(voxel=0.002):
 def boot_prims(side):
     s = 1 if side == "l" else -1
     K, A, T = J["knee_" + side], J["ankle_" + side], J["toe_" + side]
-    P = [(round_cone(A + (0, 0, 0.33), A + (0, 0.005, 0.04), 0.068, 0.058), 0.03),
-         (ellipsoid(A + (0, 0.035, 0.22), (0.06, 0.06, 0.12)), 0.03),                    # calf volume
-         (round_box((A[0] + s * 0.005, -0.06, 0.06), (0.057, 0.13, 0.05), 0.04, rot(0, 0, -s * 6)), 0.03),
-         (ellipsoid((T[0] - s * 0.005, T[1] + 0.03, 0.055), (0.06, 0.07, 0.045)), 0.03)]  # toe box
+    P = [(round_cone(A + (0, 0, 0.33), A + (0, 0.005, 0.05), 0.082, 0.072), 0.03),
+         (ellipsoid(A + (0, 0.04, 0.22), (0.072, 0.07, 0.13)), 0.03),                    # calf volume
+         (round_box((A[0] + s * 0.006, -0.065, 0.065), (0.068, 0.15, 0.055), 0.045, rot(0, 0, -s * 6)), 0.035),
+         (ellipsoid((T[0] - s * 0.004, T[1] + 0.005, 0.06), (0.072, 0.085, 0.05)), 0.035)]  # toe box
     return P
 
 
@@ -106,13 +111,14 @@ def build_boots(voxel=0.0018):
     X, Y, Z = grid(up)
     up.d = up.d - wave_noise(18, 0.05, 0.0035, 8, aniso=(0.5, 0.5, 1.5))(X, Y, Z) * (Z > 0.12)
     up.d = smax(up.d, Z - 0.42, 0.003)
-    up.d = smax(up.d, 0.028 - Z, 0.002)
+    up.d = smax(up.d, 0.034 - Z, 0.002)
     sole = Field((-0.3, -0.3, 0.0), (0.3, 0.15, 0.06), voxel)
     for s in ("l", "r"):
         A, T = J["ankle_" + s], J["toe_" + s]
         sg = 1 if s == "l" else -1
-        sole.add(round_box((A[0] + sg * 0.005, -0.06, 0.018), (0.064, 0.145, 0.018), 0.012, rot(0, 0, -sg * 6)), 0.0)
-        sole.add(ellipsoid((T[0] - sg * 0.005, T[1] + 0.025, 0.018), (0.066, 0.08, 0.018)), 0.01)
+        sole.add(round_box((A[0] + sg * 0.006, -0.075, 0.018), (0.076, 0.165, 0.018), 0.012, rot(0, 0, -sg * 6)), 0.0)
+        sole.add(ellipsoid((T[0] - sg * 0.004, T[1], 0.018), (0.078, 0.095, 0.018)), 0.01)
+        sole.add(round_box((A[0] + sg * 0.003, 0.045, 0.024), (0.066, 0.05, 0.024), 0.008), 0.0)          # heel block
     # cuffs: thick folded band at the top + a strap lower down
     cuff = Field((-0.3, -0.15, 0.2), (0.3, 0.2, 0.46), voxel)
     for s in ("l", "r"):
@@ -184,16 +190,6 @@ def build_pauldron(voxel=0.0013):
         reg = np.maximum(np.maximum(S[2] + z0 - Z, Z - (S[2] + z1)), inner)
         q = smax(sh, reg, 0.003)
         p = q if p is None else np.minimum(p, q)
-    # flange: a curved plate standing up along the neck-side edge
-    c = S + np.array([-0.035, 0.0, -0.055])
-    rr = np.sqrt((X - c[0]) ** 2 + ((Y - c[1]) * 0.93) ** 2 + (Z - c[2]) ** 2)
-    fl = np.abs(X - (S[0] + 0.07) + 2.5 * (Z - S[2] - 0.03) ** 2) - 0.004
-    flreg = np.maximum(np.maximum(S[2] + 0.02 - Z, Z - (S[2] + 0.125 - 0.9 * np.abs(Y - S[1]) ** 1.5 * 8)), np.abs(Y - S[1]) - 0.085)
-    p = smin(p, smax(fl, flreg, 0.004), 0.004)
-    # ridge along the top dome
-    rid = np.sqrt((X - c[0] + 0.005) ** 2 * 0 + (np.sqrt((X - c[0]) ** 2 + (Z - c[2]) ** 2) - 0.13) ** 2 + 0 * Y) - 0.007
-    rid = smax(rid, np.maximum(np.abs(Y - S[1] - 0.0) - 0.004, inner), 0.006)
-    p = smin(p, rid, 0.004)
     out.d = p.astype(np.float32)
     return out
 
@@ -232,7 +228,7 @@ def build_kneeplates(voxel=0.0012):
             f.add(p, k)
         X, Y, Z = grid(f)
         c = K + np.array([0, -0.07, 0.0])
-        reg = np.sqrt((X - c[0]) ** 2 + (Y - c[1]) ** 2 * 0.5 + ((Z - c[2]) * 0.8) ** 2) - 0.07
+        reg = np.sqrt((X - c[0]) ** 2 + (Y - c[1]) ** 2 * 0.5 + ((Z - c[2]) * 0.75) ** 2) - 0.085
         plate = smax(shell_of(f.d, 0.022, 0.032), reg, 0.006)
         # a strap ring around the knee, behind the plate
         band = smax(shell_of(f.d, 0.014, 0.022), np.abs(Z - K[2] - 0.005) - 0.016, 0.002)

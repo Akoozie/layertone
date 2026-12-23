@@ -115,7 +115,7 @@ def scan(name, folder, tint, scale=3.0, rough_mul=1.0, bump=1.0, tint_mix=1.0, m
 
 def mat_metal(name="Metal"):
     """Dark forged steel: Poly Haven rust scan breaks up the roughness; polished high points."""
-    m = scan(name, "rusty_metal_02", P["metal"], scale=2.5, rough_mul=0.6, bump=0.35, metallic=1.0,
+    m = scan(name, "rusty_metal_02", P["metal"], scale=2.5, rough_mul=1.0, bump=0.4, metallic=1.0,
              edge_wear=0.8, wear_col="#d6d2cb", bw=True)
     nt = m.node_tree
     b = nt.nodes["Principled BSDF"]
@@ -173,7 +173,7 @@ def mat_skin():
     nt.links.new(comb.outputs[0], cav.inputs[7])
     nt.links.new(cav.outputs[2], b.inputs["Base Color"])
     b.inputs["Subsurface Weight"].default_value = 1.0
-    b.inputs["Subsurface Radius"].default_value = (0.9, 0.75, 0.35)
+    b.inputs["Subsurface Radius"].default_value = (1.0, 0.62, 0.4)
     b.inputs["Subsurface Scale"].default_value = P["sss_scale"]
     b.inputs["Specular IOR Level"].default_value = 0.5
     b.inputs["Coat Weight"].default_value = 0.05
@@ -230,11 +230,13 @@ else:
                      wear_col="#8a6e55"),
         "sole": sk.mat_simple("Sole", "#1f1a16", 0.7),
         "metal": mat_metal(),
+        "band": scan("Band", "brown_leather", "#3a2a20", scale=6.0, tint_mix=1.0, bump=0.6),
         "tusk": sk.mat_simple("Tusk", "#c4ad80", 0.4, **{"Subsurface Weight": 0.3, "Subsurface Radius": (1, 0.8, 0.5),
                                                           "Subsurface Scale": 0.003}),
         "hair": mat_hair("Hair", P["hair"]),
     }
     M["leather"] = M["strap"]
+
 
 # ------------------------------------------------------------------ meshes
 skin_parts = {"torso": skin.torso_colors, "head": skin.head_colors, "hand_l": skin.hand_colors, "hand_r": skin.hand_colors}
@@ -292,10 +294,32 @@ if not a.nohair:
     for p in sorted(CACHE.glob("hair_*.npz")):
         d = np.load(p)
         curves.strands(p.stem.title(), d["pts"], d["radius"], M["hair"])
-    bd = load("bun_core") if (CACHE / "bun_core.npz").exists() else None
+    import hair as H  # noqa: E402
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=H.BUN_R * 0.82, location=H.BUN, segments=32, ring_count=16)
+    core = bpy.context.active_object
+    core.scale = (1, 1, 0.8)
+    bpy.ops.object.shade_smooth()
+    sk.assign(core, sk.mat_simple("BunCore", "#0b0a09", 0.6))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.019, minor_radius=0.0065, location=H.BUN_BASE + np.array([0, 0, 0.011]))
+    bpy.ops.object.shade_smooth()
+    sk.assign(bpy.context.active_object, M.get("band", M["strap"]))
 
 # ------------------------------------------------------------------ stage + lights
 sweep = sk.studio_sweep(width=14.0, front=6.0, back=3.0, height=5.0, radius=1.2, color=P["backdrop"])
+if not a.clay:
+    # like the reference stage: light floor that darkens into a dark cove band, grey-blue wall above
+    m, nt, b = sk.material("Stage")
+    tc = sk.node(nt, "ShaderNodeTexCoord")
+    sep = sk.node(nt, "ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
+    zr = sk.ramp(nt, [(0.0, "#a3a5a9"), (0.04, "#8e9094"), (0.25, "#3c3f44"), (0.75, "#44474d"), (1.15, P["backdrop"])])
+    mz = sk.node(nt, "ShaderNodeMapRange", **{"From Min": 0.0, "From Max": 1.2})
+    nt.links.new(sep.outputs["Z"], mz.inputs["Value"])
+    nt.links.new(mz.outputs["Result"], zr.inputs["Fac"])
+    b.inputs["Roughness"].default_value = 0.85
+    nt.links.new(zr.outputs["Color"], b.inputs["Base Color"])
+    sweep.data.materials.clear()
+    sweep.data.materials.append(m)
 L = P["lights"]
 sk.area_light("Key", L["key_pos"], (0, 0, 1.35), L["key_size"], L["key"], (1.0, 0.97, 0.93))
 sk.area_light("Fill", L["fill_pos"], (0, 0, 1.2), L["fill_size"], L["fill"], (0.92, 0.96, 1.0))

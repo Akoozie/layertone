@@ -115,7 +115,7 @@ def scalp(head_v, field):
         k = max(k, 2)
         G[j, k:] = BUN_BASE + (G[j, k - 1] - BUN_BASE) * np.linspace(0.8, 0.0, K - k)[:, None] + (0, 0, 0.012) * np.linspace(0, 1, K - k)[:, None]
     cr = sample_roots(head_v, top, 16000)
-    out["scalp"] = (children(G, gr, None, cr, 0.25, 0.0008, field, 0.0012, 1), 0.00011, 0.00008)
+    out["scalp"] = (children(G, gr, None, cr, 0.55, 0.0005, field, 0.0012, 1), 0.00011, 0.00008)
     # ---- back: a long fall from the nape down onto the upper back
     br = sample_roots(head_v, back, 260)
     lengths = RNG.uniform(0.6, 1.0, len(br))
@@ -179,7 +179,11 @@ def beard(head_v, field):
         pts.append(P.copy())
     G = np.stack(pts, 1)
     cr = sample_roots(head_v, m, 26000)
-    out["beard"] = (children(G, gr, None, cr, 0.55, 0.0022, field, 0.0015, 3), 0.00017, 0.00005)
+    # wavy locks: each guide gets a gentle sideways wave
+    t = np.linspace(0, 1, K)[None, :, None]
+    side = unit(np.cross(G[:, -1] - G[:, 0], np.array([0, 0, 1.0])))[:, None, :]
+    G = G + side * 0.0045 * np.sin(t * 2 * math.pi * 1.3 + RNG.uniform(0, 6.3, (len(G), 1, 1))) * t
+    out["beard"] = (children(G, gr, None, cr, 0.78, 0.0014, field, 0.0015, 3), 0.00017, 0.00005)
     # moustache: from under the nose out and down to the mouth corners
     mm = (np.abs(L[:, 0]) < 0.046) & (np.abs(L[:, 0]) > 0.004) & (L[:, 2] > -0.093) & (L[:, 2] < -0.078) & (L[:, 1] < -0.105)
     mr = sample_roots(head_v, mm, 120)
@@ -189,8 +193,8 @@ def beard(head_v, field):
         return np.concatenate([s * 0.8, np.zeros_like(s), -np.ones_like(s)], 1) + 0.3 * n
 
     Gm = grow(mr, field, comb_m, 9, 0.0026, lambda i: 0.0012 + 0.0003 * i)
-    cr = sample_roots(head_v, mm, 1800)
-    out["moustache"] = (children(Gm, mr, None, cr, 0.5, 0.0006, field, 0.0012, 4), 0.00011, 0.00004)
+    cr = sample_roots(head_v, mm, 900)
+    out["moustache"] = (children(Gm, mr, None, cr, 0.5, 0.0006, field, 0.0012, 4), 0.00008, 0.00003)
     return out
 
 

@@ -43,7 +43,7 @@ def lid(c, r, upper, line, side):
     def fn(X, Y, Z):
         dx, dy, dz = X - c[0], Y - c[1], Z - c[2]
         d = np.sqrt(dx * dx + dy * dy + dz * dz)
-        shell = np.maximum(d - (r + 0.0034), -(d - (r + 0.0004)))
+        shell = np.maximum(d - (r + 0.0024), -(d - (r + 0.0004)))
         zl = line(dx * side)
         cut = (zl - dz) if upper else (dz - zl)           # >0 outside the kept part
         front = dy - 0.006                                  # keep only the front of the ball
@@ -56,14 +56,14 @@ def face_strokes():
     St = relief.Stroke
     L = [  # his left side (x > 0); mirrored below
         St([(0.0, -0.021)], -0.0, 0.01),
-        St([(0.036, -0.021)], -0.009, 0.015, 0.011),                                  # eye socket
+        St([(0.036, -0.021)], -0.012, 0.016, 0.012),                                  # eye socket
         St([(0.006, -0.011), (0.03, 0.004), (0.056, 0.014), (0.078, 0.008)],
            [0.011, 0.024, 0.025, 0.013], [0.009, 0.011, 0.011, 0.009]),               # brow ridge, inner end down
         St([(0.014, 0.012), (0.045, 0.028)], 0.004, 0.012),                              # brow muscle mass
         St([(0.04, -0.046), (0.062, -0.04), (0.08, -0.03)], [0.012, 0.014, 0.006], 0.012),   # cheekbone
         St([(0.022, -0.036), (0.04, -0.039), (0.058, -0.034)], -0.0035, 0.0035),         # tear trough
         St([(0.024, -0.03), (0.05, -0.032)], 0.0035, 0.006),                             # lower lid bag
-        St([(0.027, -0.066)], 0.013, 0.011, 0.009),                                     # nostril wing
+        St([(0.031, -0.066)], 0.014, 0.012, 0.0095),                                     # nostril wing
         St([(0.03, -0.054), (0.036, -0.064), (0.031, -0.075)], -0.0035, 0.0028),          # alar crease
         St([(0.03, -0.06), (0.044, -0.08), (0.052, -0.104)], [-0.004, -0.007, -0.004], 0.0035),  # nasolabial fold
         St([(0.042, -0.06), (0.056, -0.08), (0.062, -0.1)], [0.004, 0.008, 0.004], 0.01),  # cheek fat beside it
@@ -79,9 +79,9 @@ def face_strokes():
         St([(0.0, -0.088)], 0.012, 0.04, 0.016),                                         # muzzle / upper lip
         St([(-0.002, -0.08), (0.0, -0.093)], -0.0025, 0.0035),                           # philtrum groove
         St([(-0.05, -0.101), (-0.02, -0.0995), (0.0, -0.1), (0.02, -0.0995), (0.05, -0.101)], -0.011, 0.0026),  # mouth line
-        St([(-0.04, -0.108), (0.0, -0.109), (0.04, -0.108)], [0.016, 0.021, 0.016], 0.008),   # thick lower lip
+        St([(-0.044, -0.109), (0.0, -0.11), (0.044, -0.109)], [0.021, 0.027, 0.021], 0.0085),   # thick lower lip
         St([(-0.03, -0.121), (0.03, -0.121)], -0.004, 0.0045),                           # under-lip groove
-        St([(0.0, -0.136)], 0.02, 0.032, 0.018),                                         # chin
+        St([(0.0, -0.137)], 0.026, 0.036, 0.018),                                         # chin
     ]
     return relief.mirror(L) + C
 
@@ -101,7 +101,7 @@ def build(voxel=0.0008):
     # ---- skull, neck, jaw masses
     A(ellipsoid(W((0, 0.025, 0.018)), (0.089, 0.106, 0.1)), 0)
     A(round_cone(W((0, 0.045, -0.07)), W((0, 0.05, -0.17)), 0.062, 0.08), 0.03)            # neck stump
-    A(round_box(W((0, -0.045, -0.115)), (0.076, 0.06, 0.026), 0.024, rot(-8, 0, 0)), 0.03)   # jaw
+    A(round_box(W((0, -0.05, -0.115)), (0.086, 0.064, 0.026), 0.024, rot(-8, 0, 0)), 0.03)   # jaw
     for s in (-1, 1):
         A(ellipsoid(W((s * 0.072, -0.01, -0.07)), (0.018, 0.035, 0.04), rot(10, 0, 0)), 0.03)   # masseter
     # ---- the sculpted front: depth map from strokes, bounded by a head-sized ellipsoid
@@ -137,8 +137,8 @@ def build(voxel=0.0008):
             lx, ly, lz = p @ R[:, 0], p @ R[:, 1], p @ R[:, 2]
             t = np.clip(lz / L, 0, 1)
             w = 0.026 * np.sqrt(np.maximum(t, 0.02)) * (1 - t) ** 0.8 + 0.002
-            th = 0.0065 if not inner else 0.003
-            ox = (0.004 if inner else 0.0)
+            th = 0.009 if not inner else 0.004
+            ox = (0.0055 if inner else 0.0)
             d_plane = np.abs(lx - ox) - th
             d_w = np.abs(ly) - (w if not inner else w * 0.62)
             d_l = np.maximum(-lz + (0.012 if inner else -0.004), lz - L * (0.86 if inner else 1.0))
@@ -157,7 +157,7 @@ def tusk_curves():
     """Centre lines (points, radii) of the two lower tusks, rising from the lower lip."""
     out = []
     for s in (-1, 1):
-        b = np.array([s * 0.034, -0.118, -0.114])
-        pts = [b, b + (s * 0.003, -0.008, 0.013), b + (s * 0.006, -0.012, 0.024), b + (s * 0.009, -0.011, 0.032)]
+        b = np.array([s * 0.036, -0.12, -0.118])
+        pts = [b, b + (s * 0.003, -0.01, 0.015), b + (s * 0.002, -0.013, 0.029), b + (-s * 0.002, -0.009, 0.04)]
         out.append((np.array([W(p) for p in pts]), [0.0095, 0.0085, 0.0062, 0.0028]))
     return out

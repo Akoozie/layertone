@@ -21,6 +21,9 @@ def head_colors(P):
         C *= _tint(0.35 * _g(L, (s * 0.037, -0.1, -0.02), 0.02), (0.6, 0.55, 0.5))       # around the eyes
         C *= _tint(0.25 * _g(L, (s * 0.04, -0.105, 0.012), 0.022), (0.55, 0.55, 0.45))   # brow shadow / sparse brows
         C *= _tint(0.25 * _g(L, (s * 0.06, -0.08, -0.05), 0.03), (1.05, 0.9, 0.8))       # a little warmth in cheeks
+    C *= _tint(0.35 * _g(L, (0, -0.14, -0.06), 0.025), (1.08, 0.88, 0.75))               # warmer nose
+    for s in (-1, 1):
+        C *= _tint(0.4 * _g(L, (s * 0.11, 0.03, 0.0), 0.04), (1.08, 0.88, 0.74))         # ears
     az = np.degrees(np.arctan2(np.abs(L[:, 0]), -L[:, 1]))
     hz = np.interp(az, [0, 35, 60, 90, 130, 180], [0.066, 0.058, 0.03, 0.006, -0.045, -0.075])
     scalp = np.clip((L[:, 2] - hz + 0.006) / 0.012, 0, 1)
@@ -43,5 +46,6 @@ def torso_colors(P):
 def hand_colors(P, nails=()):
     C = np.ones((len(P), 3))
     for n in nails:
-        C *= _tint(0.75 * _g(P, n, 0.008), (1.25, 1.05, 0.85))
+        C *= _tint(0.75 * _g(P, n, 0.012), (1.25, 1.05, 0.85))
+        C *= _tint(0.35 * _g(P, n, 0.05), (1.06, 0.9, 0.78))                             # warmer fingers
     return C

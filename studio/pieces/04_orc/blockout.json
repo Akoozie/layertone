@@ -576,14 +576,14 @@
  },
  "production": {
   "hdri": "studio_small_09_2k.hdr",
-  "hdri_strength": 0.35,
+  "hdri_strength": 0.2,
   "hdri_rot": 0,
-  "backdrop": "#7f8690",
+  "backdrop": "#878b92",
   "floor": "#9a9b9e",
-  "exposure": 0.0,
-  "skin": "#5b6334",
-  "skin_dark": "#373f1c",
-  "skin_warm": "#6e6e3a",
+  "exposure": -0.35,
+  "skin": "#5e6236",
+  "skin_dark": "#4a4f27",
+  "skin_warm": "#6e6c3c",
   "sss_scale": 0.006,
   "skin_rough": 0.48,
   "pants": "#2c2622",
@@ -592,13 +592,13 @@
   "metal": "#a39f98",
   "hair": 0.95,
   "lights": {
-   "key": 900,
+   "key": 800,
    "key_pos": [
     -2.6,
     -3.6,
     3.4
    ],
-   "key_size": 2.2,
+   "key_size": 1.1,
    "fill": 160,
    "fill_pos": [
     3.2,
@@ -606,7 +606,7 @@
     1.6
    ],
    "fill_size": 3.0,
-   "rim": 520,
+   "rim": 480,
    "rim_pos": [
     1.4,
     3.6,

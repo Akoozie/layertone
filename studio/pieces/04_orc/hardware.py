@@ -28,7 +28,7 @@ def hit(field, start, direction, offset):
         v = field(p[None])[0]
         if v < 0.0008:
             break
-        p = p + d * max(v * 0.8, 0.0006)
+        p = p + d * min(max(v * 0.8, 0.0006), 0.01)
     n = field.grad(p[None])[0]
     return p + n * offset, n
 
@@ -134,6 +134,18 @@ def place(M, cache):
                 y0 = -0.6 if side < 0 else 0.6
                 p, n = hit(torso, (xx, y0, zz), ydir, 0.0135)
                 rivet(f"StrapRivet{side}_{x:.2f}_{off}", p, n, 0.0042, metal)
+    # pauldron rivets along each lame's lower edge
+    S = J["shoulder_r"]
+    for i, (r, dz, z0) in enumerate(((0.13, 0.0, -0.06), (0.138, -0.02, -0.11), (0.145, -0.04, -0.16))):
+        c = S + np.array([-0.035 - 0.006 * i, 0.0, -0.055 + dz])
+        zz = S[2] + z0 + 0.014
+        h = zz - c[2]
+        rho = math.sqrt(max(r * r - h * h, 1e-6))
+        for ang in np.linspace(-1.25, 1.25, 7):
+            dirv = np.array([-math.cos(ang), math.sin(ang) / 1.12, 0.0])
+            p = np.array([c[0] + dirv[0] * rho, c[1] + dirv[1] * rho, zz])
+            n = unit(p - c)
+            rivet(f"PauldronRivet{i}_{ang:.2f}", p + n * 0.006, n, 0.0055, metal)
     # belt buckle, front centre
     p, n = hit(torso, (0.0, -0.6, 1.115), (0, 1, 0), 0.021)
     u = np.array([1.0, 0, 0])
