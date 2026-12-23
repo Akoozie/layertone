@@ -1,6 +1,6 @@
 """Quick head-only look-dev render: front + 3/4 close-ups at low samples.
 
-usage: python face_test.py out_dir [--samples 48] [--rebuild]
+usage: python face_lookdev.py out_dir [--samples 48] [--rebuild]
 """
 import argparse
 import sys

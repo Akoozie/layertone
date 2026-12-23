@@ -49,7 +49,7 @@ CPU only: 960×720 at 128 samples is about 90 s per camera on 4 cores.
 |---|---|---|---|
 | 01 | Coffee mug | lathe, booleans, fillets, procedural ceramic/cork/liquid | 3 passes, critic 4 → 4 → 5/10 |
 | 02 | Desk lamp | hard-surface assembly, metal, glass, emission, mood light | 3 passes, critic 4 → 5 → 5/10 |
-| 03 | 3D character | organic modelling by hand in Blender (no AI mesh generator) | planned |
+| 03 | 3D character "Juni" | organic modelling by hand: SDF clay modeller (`pieces/03_character/sdf.py`), no AI mesh generator or base mesh; Poly Haven HDRI + scanned fabrics | 3 passes, critic 3 → 4 → 4/10 |
 
 ## Lessons (read before building)
 
@@ -73,10 +73,37 @@ CPU only: 960×720 at 128 samples is about 90 s per camera on 4 cores.
 - Debug "what is that dark/bright patch?" with `scene.ray_cast` from the camera through the
   pixel instead of guessing (found the wall + light-plane wedge in one call).
 
+## Character lessons (level 3)
+
+- **Organic forms: model with signed distance fields, not booleans.** `sdf.py` folds ellipsoids,
+  round cones and boxes into a voxel grid with smooth min/max, then marching cubes. Use the *cubic*
+  smooth min (C2): the quadratic one leaves visible curvature lines at blend borders.
+- Before chasing a "seam" on clay, check for reflections: a strip-light HDRI on a glossy clay
+  draws hard rectangles that look like mesh seams. Look-dev clay at roughness 0.9.
+- Per-primitive bounding boxes make 0.5-1 mm grids cheap; a box is safe if padded by the blend k.
+  A part touching its *field* box edge gets an open hole (the knee did).
+- skimage `marching_cubes` with the default gradient direction gives outward normals for an SDF
+  that is negative inside. Inverted normals + SSS = glowing wax.
+- Eyes: lid shell = sphere minus an almond wedge from two planes; cut the same wedge from the face
+  but no wider than the eye corners. Gaze both eyes at one point ~1.3 m out, not the far camera.
+- Catchlights: disk-shaped key, and let glossy rays see a plain world instead of the HDRI, or the
+  cornea shows the HDRI's strip lights as streaks.
+- Per-shot set: rotate the sweep *and* the lights to each camera (a fixed set lit the back view
+  from behind and showed a light-plane wedge on the rotated wall).
+- Paint brows as vertex colour (flat on the skin); curve tubes read as wires.
+- `face_lookdev.py` (head only, ~20 s) and `look.py` (extra cameras from scene.blend) keep look-dev fast;
+  build with `--fast --preview` (~40 s all cameras) and only render full passes for the critic.
+
 ## Where the ceiling is now (honest)
 
-Both pieces stalled at a critic score of 5/10 after 3 passes. What holds them back is mostly
+The mug and lamp stalled at 5/10 after 3 passes, the character at 4/10. What holds them back is mostly
 materials and lighting, not the modelling: every texture is procedural noise and there is
 no HDRI, because this container can't reach texture/HDRI libraries (Poly Haven is not on the
 network allowlist). The biggest next lift is real CC0 scanned textures + an HDRI, either by
 allowlisting polyhaven.com or by running the build on the PC's Blender 5.2.
+
+The character's ceiling is the face and hair: the critic still called the eyes uncanny (lids read as
+wire over ring sockets), the mouth a cut-out, and the hair a moulded helmet after 3 passes. Next
+steps that would move it: lids and lips as one continuous sculpted loop (or shape keys on a
+retopologised head), curve-based hair clumps (150-300 strands) instead of an SDF cap, and a real
+cloth sim for the hoodie. Poly Haven is now on the allowlist (HDRI + fabric scans used here).
