@@ -1,0 +1,425 @@
+{
+ "name": "01 Coffee mug",
+ "brief": "brief.md",
+ "scene_extent": 0.25,
+ "draft_size": [
+  768,
+  576
+ ],
+ "materials": {
+  "glaze": {
+   "draft_color": "#2f5d7c",
+   "roughness": 0.5
+  },
+  "glaze_in": {
+   "draft_color": "#efe9df",
+   "roughness": 0.2
+  },
+  "coffee": {
+   "draft_color": "#3b2416",
+   "roughness": 0.1
+  },
+  "wood": {
+   "draft_color": "#a0703f",
+   "roughness": 0.7
+  },
+  "table": {
+   "draft_color": "#d8d2c8",
+   "roughness": 0.9
+  }
+ },
+ "parts": [
+  {
+   "name": "table",
+   "kind": "box",
+   "size": [
+    1.2,
+    1.2,
+    0.01
+   ],
+   "position": [
+    0,
+    0,
+    -0.005
+   ],
+   "material": "table"
+  },
+  {
+   "name": "coaster",
+   "kind": "cylinder",
+   "radius": 0.055,
+   "height": 0.008,
+   "position": [
+    0,
+    0,
+    0.004
+   ],
+   "material": "wood"
+  },
+  {
+   "name": "mug_body",
+   "kind": "lathe",
+   "material": "glaze",
+   "profile": [
+    [
+     0.0,
+     0.008
+    ],
+    [
+     0.034,
+     0.008
+    ],
+    [
+     0.037,
+     0.01
+    ],
+    [
+     0.04,
+     0.03
+    ],
+    [
+     0.041,
+     0.1
+    ],
+    [
+     0.0375,
+     0.103
+    ],
+    [
+     0.0365,
+     0.1
+    ],
+    [
+     0.036,
+     0.013
+    ],
+    [
+     0.0,
+     0.013
+    ]
+   ]
+  },
+  {
+   "name": "mug_inside",
+   "kind": "cylinder",
+   "radius": 0.0358,
+   "height": 0.001,
+   "position": [
+    0,
+    0,
+    0.0135
+   ],
+   "material": "glaze_in"
+  },
+  {
+   "name": "coffee",
+   "kind": "cylinder",
+   "radius": 0.0362,
+   "height": 0.002,
+   "position": [
+    0,
+    0,
+    0.086
+   ],
+   "material": "coffee"
+  },
+  {
+   "name": "handle",
+   "kind": "torus",
+   "major": 0.026,
+   "minor": 0.0065,
+   "position": [
+    0.046,
+    0,
+    0.058
+   ],
+   "rotation_deg": [
+    90,
+    0,
+    0
+   ],
+   "material": "glaze"
+  }
+ ],
+ "cameras": {
+  "hero": {
+   "position": [
+    0.3,
+    -0.33,
+    0.24
+   ],
+   "target": [
+    0,
+    0,
+    0.05
+   ],
+   "fov_deg": 26
+  },
+  "side": {
+   "position": [
+    0.0,
+    -0.48,
+    0.07
+   ],
+   "target": [
+    0.01,
+    0,
+    0.055
+   ],
+   "fov_deg": 26
+  },
+  "top": {
+   "position": [
+    0.08,
+    -0.14,
+    0.4
+   ],
+   "target": [
+    0.005,
+    0,
+    0.05
+   ],
+   "fov_deg": 28
+  }
+ },
+ "render_size": [
+  960,
+  720
+ ],
+ "production": {
+  "backdrop": "#e6d6c0",
+  "mug_profile": [
+   [
+    0,
+    0.0035
+   ],
+   [
+    0.028,
+    0.0035
+   ],
+   [
+    0.0295,
+    0.001
+   ],
+   [
+    0.0305,
+    0
+   ],
+   [
+    0.0345,
+    0
+   ],
+   [
+    0.0365,
+    0.0015
+   ],
+   [
+    0.0398,
+    0.008
+   ],
+   [
+    0.0422,
+    0.019
+   ],
+   [
+    0.0432,
+    0.033
+   ],
+   [
+    0.0426,
+    0.053
+   ],
+   [
+    0.0415,
+    0.074
+   ],
+   [
+    0.0408,
+    0.088
+   ],
+   [
+    0.0406,
+    0.0912
+   ],
+   [
+    0.04,
+    0.0926
+   ],
+   [
+    0.0386,
+    0.0929
+   ],
+   [
+    0.0374,
+    0.0918
+   ],
+   [
+    0.0368,
+    0.088
+   ],
+   [
+    0.0373,
+    0.074
+   ],
+   [
+    0.0385,
+    0.053
+   ],
+   [
+    0.0391,
+    0.033
+   ],
+   [
+    0.0381,
+    0.019
+   ],
+   [
+    0.0355,
+    0.011
+   ],
+   [
+    0.031,
+    0.0078
+   ],
+   [
+    0,
+    0.0075
+   ]
+  ],
+  "inner_r_max": 0.0392,
+  "rim_z": 0.0929,
+  "foot_z": 0.0045,
+  "handle": {
+   "path": [
+    [
+     0.0385,
+     0,
+     0.081
+    ],
+    [
+     0.047,
+     0,
+     0.0815
+    ],
+    [
+     0.06,
+     0,
+     0.079
+    ],
+    [
+     0.0705,
+     0,
+     0.068
+    ],
+    [
+     0.0728,
+     0,
+     0.053
+    ],
+    [
+     0.068,
+     0,
+     0.04
+    ],
+    [
+     0.057,
+     0,
+     0.0345
+    ],
+    [
+     0.047,
+     0,
+     0.034
+    ],
+    [
+     0.0395,
+     0,
+     0.034
+    ]
+   ],
+   "half_width": 0.007,
+   "half_thick": 0.0045,
+   "flare": 1.5,
+   "flare_len": 0.2,
+   "joins": [
+    [
+     0.043,
+     0.081
+    ],
+    [
+     0.0445,
+     0.034
+    ]
+   ],
+   "fillet_radius": 0.009,
+   "fillet_iters": 25
+  },
+  "glaze": "#1e3f6e",
+  "glaze_dark": "#142c4f",
+  "rim_break": "#8fa7bf",
+  "liner": "#eee7da",
+  "speckle_scale": 450.0,
+  "speckle_size": [
+   0.08,
+   0.4
+  ],
+  "glaze_rough": 0.3,
+  "coat": 0.15,
+  "coffee_z": 0.08,
+  "coffee_r": 0.0373,
+  "exposure": -1.65,
+  "world": 0.1,
+  "lights": {
+   "key": 45.0,
+   "fill_ratio": 3.0,
+   "rim": 15.0,
+   "key_size": 0.9,
+   "key_dir": [
+    -0.6,
+    -0.12,
+    0.6
+   ],
+   "sweep": 12.0
+  },
+  "rim_band": 0.005,
+  "voxel_mm": 0.35,
+  "mottle_scale": 90.0,
+  "coffee_color": "#060302",
+  "bubble_clusters": [
+   [
+    125,
+    16
+   ],
+   [
+    160,
+    10
+   ],
+   [
+    215,
+    6
+   ]
+  ],
+  "seed": 7,
+  "bounce_cards": [
+   {
+    "name": "CoffeeCard",
+    "at": [
+     -0.36,
+     0.4,
+     0.27
+    ],
+    "look": [
+     0,
+     0,
+     0.088
+    ],
+    "size": [
+     0.5,
+     0.3
+    ],
+    "strength": 3.0
+   }
+  ],
+  "throw_ring_scale": 160.0
+ }
+}

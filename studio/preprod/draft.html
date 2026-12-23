@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!-- Pre-production draft viewer. Loads ../pieces/<piece>/blockout.json and shows it
+     with flat "clay" materials so proportions, layout and camera can be judged fast.
+     URL: draft.html?piece=01_mug&cam=hero&w=768&h=576   (render_draft.mjs drives it) -->
+<html><head><meta charset="utf-8"><title>Studio draft</title>
+<style>html,body{margin:0;background:#20242a;overflow:hidden}canvas{display:block}
+#label{position:fixed;left:10px;top:8px;font:600 13px system-ui;color:#cfd6df}</style></head>
+<body><div id="label"></div>
+<script type="module">
+import * as THREE from '../../src/layertone/static/vendor/three.module.min.js';
+import { buildBlockout } from './blockout.js';
+
+const q = new URLSearchParams(location.search);
+const piece = q.get('piece') || '01_mug';
+const camName = q.get('cam') || 'hero';
+const W = +q.get('w') || 768, H = +q.get('h') || 576;
+
+const spec = await (await fetch(`../pieces/${piece}/blockout.json`)).json();
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(spec.draft_bg || '#3a3f47');
+const root = buildBlockout(THREE, spec);
+scene.add(root);
+
+// Simple 3-light rig so shapes read; production replaces this with the real lighting.
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x302820, 0.9));
+const key = new THREE.DirectionalLight(0xffffff, 2.2);
+key.position.set(-1.2, -1.0, 2.0); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+const ext = spec.scene_extent || 0.5;
+Object.assign(key.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 0.01, far: 10 });
+key.shadow.bias = -0.0005;
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xbfd4ff, 1.0); rim.position.set(1.5, 1.5, 1.0); scene.add(rim);
+
+const c = (spec.cameras || {})[camName] || Object.values(spec.cameras)[0];
+const cam = new THREE.PerspectiveCamera(c.fov_deg || 35, W / H, 0.005, 50);
+cam.up.set(0, 0, 1);
+cam.position.set(...c.position); cam.lookAt(new THREE.Vector3(...c.target));
+renderer.render(scene, cam);
+document.getElementById('label').textContent = `${spec.name} · draft · ${camName}`;
+window.__DRAFT_DONE = true;
+</script></body></html>

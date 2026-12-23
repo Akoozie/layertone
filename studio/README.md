@@ -1,0 +1,66 @@
+# Studio: a pre-production / production / post-production pipeline for Blender renders
+
+A small "studio of workers" for making realistic objects and scenes with code:
+
+| Crew | Tool | Output |
+|---|---|---|
+| **Pre-production** | three.js clay blockout (`preprod/`) | `pieces/<piece>/blockout.json` (parts, materials, cameras) and draft PNGs |
+| **Production** | Blender 5.3 via the `bpy` pip package (`production/studio_kit.py`) | `pieces/<piece>/build.py` → Cycles renders, `.blend`, STL, mesh report |
+| **Post-production** | a separate critic agent (`postprod/CRITIC.md`) | JSON scores + at most 6 concrete fixes per pass |
+
+The blockout and the build share one coordinate frame (metres, Z up) and the same
+cameras, so draft and final images line up 1:1 and the critic can compare intent with
+result. All tunable production numbers live in `blockout.json → "production"`, so each
+critique pass is mostly a diff of numbers there.
+
+## Running a piece
+
+```bash
+# one-time setup (cloud container or any Linux box with Python 3.13)
+python3.13 -m venv ~/studio/.venv && ~/studio/.venv/bin/pip install bpy pillow numpy
+# Playwright + Chromium are needed for the drafts (preinstalled in Claude cloud containers)
+
+studio/run_pass.sh 01_mug pass1            # draft (once), build, render, stats, sheet
+studio/run_pass.sh 01_mug try --preview    # half size, 32 samples, ~20 s: use while tuning
+```
+
+Outputs go to `studio/out/<piece>/<pass>/` (git-ignored): `hero.png …`, `sheet.png`,
+`render_stats.json`, `build_report.json`, `scene.blend`, and an STL if the piece is printable.
+CPU only: 960×720 at 128 samples is about 90 s per camera on 4 cores.
+
+## The loop (how an agent runs the studio)
+
+1. **Brief**: write `pieces/<piece>/brief.md` (what it is, sizes, materials, cameras, printable or not).
+2. **Pre-production**: write `blockout.json` with primitive parts (`box`, `cylinder`, `sphere`,
+   `torus`, `lathe`) and 2–3 cameras; render drafts and fix layout/camera here, where it is cheap.
+3. **Production**: write `build.py` using `studio_kit` (sweep, lights, lathe, sweep_tube,
+   booleans, voxel remesh + local fillet smoothing, materials, mesh report, STL export).
+   Tune with `--preview` until `render_stats` passes: clipped < 2 %, mean luma 0.6–0.8,
+   subject contrast > 0.15.
+4. **Post-production**: spawn ONE critic subagent (it did not build the piece) with
+   `CRITIC.md`, the brief, drafts, current renders, previous pass renders and the previous
+   critique summary. Save its verdict to `pieces/<piece>/critiques/passN.json`.
+5. Apply the fixes, render the next pass. **Max 3 critique passes** per piece, then report
+   honestly with the last score. Builder self-grades run ~2 points high: report the critic's number.
+
+## Pieces (difficulty ladder)
+
+| # | Piece | What it exercises | Status |
+|---|---|---|---|
+| 01 | Coffee mug | lathe, booleans, fillets, procedural ceramic/cork/liquid | 3 passes, critic 4 → 4 → 5/10 |
+| 02 | Desk lamp | hard-surface assembly, metal, glass, emission, mood light | next |
+| 03 | 3D character | organic modelling by hand in Blender (no AI mesh generator) | planned |
+
+## Lessons (read before building)
+
+- **Lathe surfaces need intermediate profile points on flat areas.** A single face strip from
+  the axis to the rim interpolates normals across it and acts like a lens (the mug's coffee
+  showed a "disc" for two passes until this was fixed).
+- Glossy objects reflect the lit floor. Real studios keep the floor in front darker or use
+  satin finishes; glaze roughness 0.3 read better than 0.15.
+- Lights must be invisible to camera (`visible_camera = False`) and the sweep must be big
+  (4 × 2 m, 0.5 m curve) or its edges show up in frame or in reflections.
+- Use `bounce_card()` to give liquids and glossy parts something deliberate to reflect.
+- Boolean unions leave hard creases: voxel remesh (0.35 mm) then `smooth_near()` the joins.
+  Added "pads" made pipe-fitting collars; a flared `sweep_tube` worked better.
+- `import bpy` must come before `import bmesh` with the pip package.

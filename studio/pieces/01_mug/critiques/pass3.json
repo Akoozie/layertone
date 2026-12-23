@@ -1,0 +1,3 @@
+{"pass":3,"overall":5,"scores":{"form":6,"materials":5,"lighting":4,"composition":5,"story":3,"brief":6},"verdict":"revise",
+ "fixes":["coffee grey sheet with a concentric disc (root cause found after this pass: lathe normals; fixed in pass3_fix)","milky reflections wash out the blue on the top camera; want one narrow strip highlight","sweep spotlight pool, long hard shadow, dim corners","throwing rings too regular, speckles too uniform, rim break thin","handle a constant tube; more belly, lip flare, rim irregularity","bubbles read as beads; top camera should be near vertical"],
+ "note":"3-pass cap reached. Not shipped at 8+."}
