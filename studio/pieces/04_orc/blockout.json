@@ -1,0 +1,619 @@
+{
+ "name": "04 Orc warrior (realistic, code-only)",
+ "scene_extent": 2.4,
+ "draft_size": [
+  400,
+  600
+ ],
+ "render_size": [
+  600,
+  900
+ ],
+ "materials": {
+  "skin": {
+   "draft_color": "#7d8a43",
+   "roughness": 0.5
+  },
+  "hair": {
+   "draft_color": "#151311",
+   "roughness": 0.4
+  },
+  "leather": {
+   "draft_color": "#3a2e26",
+   "roughness": 0.6
+  },
+  "strap": {
+   "draft_color": "#5a3b25",
+   "roughness": 0.6
+  },
+  "metal": {
+   "draft_color": "#8c8780",
+   "roughness": 0.3,
+   "metallic": 1.0
+  },
+  "boot": {
+   "draft_color": "#4a3324",
+   "roughness": 0.7
+  }
+ },
+ "parts": [
+  {
+   "name": "cranium",
+   "kind": "sphere",
+   "radius": 1.0,
+   "position": [
+    0.0,
+    -0.010000000000000002,
+    1.853
+   ],
+   "material": "skin",
+   "scale": [
+    0.09,
+    0.106,
+    0.1
+   ]
+  },
+  {
+   "name": "jaw",
+   "kind": "sphere",
+   "radius": 1.0,
+   "position": [
+    0.0,
+    -0.085,
+    1.7349999999999999
+   ],
+   "material": "hair",
+   "scale": [
+    0.085,
+    0.07,
+    0.06
+   ]
+  },
+  {
+   "name": "bun",
+   "kind": "sphere",
+   "radius": 0.03,
+   "position": [
+    0.0,
+    0.0,
+    1.9729999999999999
+   ],
+   "material": "hair"
+  },
+  {
+   "name": "neck",
+   "kind": "cylinder",
+   "radius": 0.092,
+   "radius_top": 0.078,
+   "height": 0.2022374841615668,
+   "position": [
+    0.0,
+    0.015,
+    1.6600000000000001
+   ],
+   "rotation_deg": [
+    8.530765609948133,
+    0.0,
+    0
+   ],
+   "material": "skin"
+  },
+  {
+   "name": "chest",
+   "kind": "sphere",
+   "radius": 1.0,
+   "position": [
+    0.0,
+    0.015,
+    1.43
+   ],
+   "material": "skin",
+   "scale": [
+    0.2,
+    0.17,
+    0.205
+   ]
+  },
+  {
+   "name": "waist",
+   "kind": "sphere",
+   "radius": 1.0,
+   "position": [
+    0.0,
+    0.0,
+    1.2
+   ],
+   "material": "skin",
+   "scale": [
+    0.168,
+    0.124,
+    0.17
+   ]
+  },
+  {
+   "name": "pelvis",
+   "kind": "sphere",
+   "radius": 1.0,
+   "position": [
+    0.0,
+    0.015,
+    1.03
+   ],
+   "material": "leather",
+   "scale": [
+    0.18,
+    0.135,
+    0.12
+   ]
+  },
+  {
+   "name": "belt",
+   "kind": "box",
+   "size": [
+    0.37,
+    0.28,
+    0.06
+   ],
+   "position": [
+    0.0,
+    -0.0,
+    1.115
+   ],
+   "rotation_deg": [
+    0,
+    0,
+    0
+   ],
+   "material": "strap"
+  },
+  {
+   "name": "strap",
+   "kind": "box",
+   "size": [
+    0.07,
+    0.02,
+    0.62
+   ],
+   "position": [
+    0.0,
+    -0.17,
+    1.4
+   ],
+   "rotation_deg": [
+    0,
+    -54.8,
+    0
+   ],
+   "material": "strap"
+  },
+  {
+   "name": "pauldron",
+   "kind": "sphere",
+   "radius": 0.13,
+   "position": [
+    -0.29500000000000004,
+    0.005,
+    1.585
+   ],
+   "material": "metal"
+  },
+  {
+   "name": "upper_arm_l",
+   "kind": "cylinder",
+   "radius": 0.08,
+   "radius_top": 0.06,
+   "height": 0.3550000000000001,
+   "position": [
+    0.3691445904303718,
+    -0.005630881604210542,
+    1.441657268616761
+   ],
+   "rotation_deg": [
+    175.75847649386526,
+    35.925306980852255,
+    0
+   ],
+   "material": "skin"
+  },
+  {
+   "name": "delt_l",
+   "kind": "sphere",
+   "radius": 0.095,
+   "position": [
+    0.29500000000000004,
+    0.005,
+    1.565
+   ],
+   "material": "skin"
+  },
+  {
+   "name": "forearm_l",
+   "kind": "cylinder",
+   "radius": 0.062,
+   "radius_top": 0.05,
+   "height": 0.3000000000000001,
+   "position": [
+    0.548611297505611,
+    -0.07434663586168486,
+    1.1823286488117355
+   ],
+   "rotation_deg": [
+    153.39863101349576,
+    30.14217576163369,
+    0
+   ],
+   "material": "strap"
+  },
+  {
+   "name": "hand_l",
+   "kind": "sphere",
+   "radius": 1.0,
+   "position": [
+    0.6739334141504785,
+    -0.1924315085149486,
+    1.0363427603899489
+   ],
+   "material": "skin",
+   "scale": [
+    0.05,
+    0.03,
+    0.09
+   ]
+  },
+  {
+   "name": "thigh_l",
+   "kind": "cylinder",
+   "radius": 0.12,
+   "radius_top": 0.08,
+   "height": 0.4418427322023074,
+   "position": [
+    0.1325,
+    -0.01,
+    0.77
+   ],
+   "rotation_deg": [
+    177.3974377975002,
+    4.543370936737621,
+    0
+   ],
+   "material": "leather"
+  },
+  {
+   "name": "kneeplate_l",
+   "kind": "sphere",
+   "radius": 0.06,
+   "position": [
+    0.15,
+    -0.095,
+    0.55
+   ],
+   "material": "metal"
+  },
+  {
+   "name": "shin_l",
+   "kind": "cylinder",
+   "radius": 0.08,
+   "radius_top": 0.075,
+   "height": 0.15596473960482224,
+   "position": [
+    0.1575,
+    0.0,
+    0.47500000000000003
+   ],
+   "rotation_deg": [
+    -165.06858282186246,
+    5.518985691195823,
+    0
+   ],
+   "material": "leather"
+  },
+  {
+   "name": "boot_l",
+   "kind": "cylinder",
+   "radius": 0.085,
+   "radius_top": 0.075,
+   "height": 0.32000000000000006,
+   "position": [
+    0.165,
+    0.02,
+    0.26
+   ],
+   "rotation_deg": [
+    -180.0,
+    0.0,
+    0
+   ],
+   "material": "boot"
+  },
+  {
+   "name": "foot_l",
+   "kind": "box",
+   "size": [
+    0.13,
+    0.3,
+    0.08
+   ],
+   "position": [
+    0.165,
+    -0.06,
+    0.04
+   ],
+   "rotation_deg": [
+    0,
+    0,
+    0
+   ],
+   "material": "boot"
+  },
+  {
+   "name": "upper_arm_r",
+   "kind": "cylinder",
+   "radius": 0.08,
+   "radius_top": 0.06,
+   "height": 0.3550000000000001,
+   "position": [
+    -0.3691445904303718,
+    -0.005630881604210542,
+    1.441657268616761
+   ],
+   "rotation_deg": [
+    175.75847649386526,
+    -35.925306980852255,
+    0
+   ],
+   "material": "skin"
+  },
+  {
+   "name": "delt_r",
+   "kind": "sphere",
+   "radius": 0.095,
+   "position": [
+    -0.29500000000000004,
+    0.005,
+    1.565
+   ],
+   "material": "skin"
+  },
+  {
+   "name": "forearm_r",
+   "kind": "cylinder",
+   "radius": 0.062,
+   "radius_top": 0.05,
+   "height": 0.3000000000000001,
+   "position": [
+    -0.548611297505611,
+    -0.07434663586168486,
+    1.1823286488117355
+   ],
+   "rotation_deg": [
+    153.39863101349576,
+    -30.14217576163369,
+    0
+   ],
+   "material": "strap"
+  },
+  {
+   "name": "hand_r",
+   "kind": "sphere",
+   "radius": 1.0,
+   "position": [
+    -0.6739334141504785,
+    -0.1924315085149486,
+    1.0363427603899489
+   ],
+   "material": "skin",
+   "scale": [
+    0.05,
+    0.03,
+    0.09
+   ]
+  },
+  {
+   "name": "thigh_r",
+   "kind": "cylinder",
+   "radius": 0.12,
+   "radius_top": 0.08,
+   "height": 0.4418427322023074,
+   "position": [
+    -0.1325,
+    -0.01,
+    0.77
+   ],
+   "rotation_deg": [
+    177.3974377975002,
+    -4.543370936737621,
+    0
+   ],
+   "material": "leather"
+  },
+  {
+   "name": "kneeplate_r",
+   "kind": "sphere",
+   "radius": 0.06,
+   "position": [
+    -0.15,
+    -0.095,
+    0.55
+   ],
+   "material": "metal"
+  },
+  {
+   "name": "shin_r",
+   "kind": "cylinder",
+   "radius": 0.08,
+   "radius_top": 0.075,
+   "height": 0.15596473960482224,
+   "position": [
+    -0.1575,
+    0.0,
+    0.47500000000000003
+   ],
+   "rotation_deg": [
+    -165.06858282186246,
+    -5.518985691195823,
+    0
+   ],
+   "material": "leather"
+  },
+  {
+   "name": "boot_r",
+   "kind": "cylinder",
+   "radius": 0.085,
+   "radius_top": 0.075,
+   "height": 0.32000000000000006,
+   "position": [
+    -0.165,
+    0.02,
+    0.26
+   ],
+   "rotation_deg": [
+    -180.0,
+    0.0,
+    0
+   ],
+   "material": "boot"
+  },
+  {
+   "name": "foot_r",
+   "kind": "box",
+   "size": [
+    0.13,
+    0.3,
+    0.08
+   ],
+   "position": [
+    -0.165,
+    -0.06,
+    0.04
+   ],
+   "rotation_deg": [
+    0,
+    0,
+    0
+   ],
+   "material": "boot"
+  }
+ ],
+ "cameras": {
+  "front": {
+   "position": [
+    0.0,
+    -5.6,
+    1.15
+   ],
+   "target": [
+    0.0,
+    0.0,
+    1.03
+   ],
+   "fov_deg": 23.5
+  },
+  "q3": {
+   "position": [
+    -3.45,
+    -4.35,
+    1.2
+   ],
+   "target": [
+    0.0,
+    0.0,
+    1.03
+   ],
+   "fov_deg": 23.5
+  },
+  "side": {
+   "position": [
+    5.6,
+    0.15,
+    1.15
+   ],
+   "target": [
+    0.0,
+    0.0,
+    1.03
+   ],
+   "fov_deg": 23.5
+  },
+  "back": {
+   "position": [
+    0.0,
+    5.6,
+    1.25
+   ],
+   "target": [
+    0.0,
+    0.0,
+    1.03
+   ],
+   "fov_deg": 23.5
+  },
+  "portrait": {
+   "position": [
+    -0.22,
+    -1.55,
+    1.84
+   ],
+   "target": [
+    0.0,
+    -0.05,
+    1.7
+   ],
+   "fov_deg": 26
+  },
+  "portrait34": {
+   "position": [
+    0.98,
+    -1.2,
+    1.84
+   ],
+   "target": [
+    0.0,
+    -0.05,
+    1.7
+   ],
+   "fov_deg": 26
+  }
+ },
+ "production": {
+  "hdri": "studio_small_09_2k.hdr",
+  "hdri_strength": 0.35,
+  "hdri_rot": 0,
+  "backdrop": "#7f8690",
+  "floor": "#9a9b9e",
+  "exposure": 0.0,
+  "skin": "#5b6334",
+  "skin_dark": "#373f1c",
+  "skin_warm": "#6e6e3a",
+  "sss_scale": 0.006,
+  "skin_rough": 0.48,
+  "pants": "#2c2622",
+  "strap": "#4a2f1d",
+  "boot": "#3d2a1d",
+  "metal": "#a39f98",
+  "hair": 0.95,
+  "lights": {
+   "key": 900,
+   "key_pos": [
+    -2.6,
+    -3.6,
+    3.4
+   ],
+   "key_size": 2.2,
+   "fill": 160,
+   "fill_pos": [
+    3.2,
+    -2.4,
+    1.6
+   ],
+   "fill_size": 3.0,
+   "rim": 520,
+   "rim_pos": [
+    1.4,
+    3.6,
+    2.8
+   ],
+   "rim_size": 1.2,
+   "top": 120
+  }
+ }
+}
