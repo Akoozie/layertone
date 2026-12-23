@@ -1,0 +1,449 @@
+{
+ "name": "03 Character: Juni waving",
+ "scene_extent": 1.4,
+ "draft_size": [
+  600,
+  750
+ ],
+ "render_size": [
+  800,
+  1000
+ ],
+ "materials": {
+  "skin": {
+   "draft_color": "#d9a07f",
+   "roughness": 0.5
+  },
+  "eye": {
+   "draft_color": "#f2ede6",
+   "roughness": 0.2
+  },
+  "hair": {
+   "draft_color": "#3a2418",
+   "roughness": 0.5
+  },
+  "hoodie": {
+   "draft_color": "#d9a13b",
+   "roughness": 0.8
+  },
+  "shorts": {
+   "draft_color": "#4c6a8f",
+   "roughness": 0.8
+  },
+  "socks": {
+   "draft_color": "#e9e2d4",
+   "roughness": 0.8
+  },
+  "shoe": {
+   "draft_color": "#f4f2ee",
+   "roughness": 0.6
+  }
+ },
+ "parts": [
+  {
+   "name": "cranium",
+   "kind": "sphere",
+   "radius": 0.118,
+   "position": [
+    0.0,
+    0.012,
+    1.02
+   ],
+   "material": "skin"
+  },
+  {
+   "name": "face",
+   "kind": "sphere",
+   "radius": 1.0,
+   "position": [
+    0.0,
+    -0.03,
+    0.975
+   ],
+   "material": "skin",
+   "scale": [
+    0.097,
+    0.085,
+    0.092
+   ]
+  },
+  {
+   "name": "eye_r",
+   "kind": "sphere",
+   "radius": 0.0235,
+   "position": [
+    -0.043,
+    -0.0855,
+    0.988
+   ],
+   "material": "eye"
+  },
+  {
+   "name": "eye_l",
+   "kind": "sphere",
+   "radius": 0.0235,
+   "position": [
+    0.043,
+    -0.0855,
+    0.988
+   ],
+   "material": "eye"
+  },
+  {
+   "name": "bun_r",
+   "kind": "sphere",
+   "radius": 0.045,
+   "position": [
+    -0.07,
+    0.03,
+    1.122
+   ],
+   "material": "hair"
+  },
+  {
+   "name": "bun_l",
+   "kind": "sphere",
+   "radius": 0.045,
+   "position": [
+    0.07,
+    0.03,
+    1.122
+   ],
+   "material": "hair"
+  },
+  {
+   "name": "chest",
+   "kind": "sphere",
+   "radius": 1.0,
+   "position": [
+    0.0,
+    0.008,
+    0.715
+   ],
+   "material": "hoodie",
+   "scale": [
+    0.135,
+    0.098,
+    0.12
+   ]
+  },
+  {
+   "name": "belly",
+   "kind": "sphere",
+   "radius": 1.0,
+   "position": [
+    0.0,
+    0.0,
+    0.615
+   ],
+   "material": "hoodie",
+   "scale": [
+    0.132,
+    0.104,
+    0.105
+   ]
+  },
+  {
+   "name": "pelvis",
+   "kind": "sphere",
+   "radius": 1.0,
+   "position": [
+    0.0,
+    0.008,
+    0.535
+   ],
+   "material": "shorts",
+   "scale": [
+    0.118,
+    0.092,
+    0.07
+   ]
+  },
+  {
+   "name": "upper_arm_l",
+   "kind": "cylinder",
+   "radius": 0.052,
+   "radius_top": 0.045,
+   "height": 0.14744490496453244,
+   "position": [
+    0.137,
+    0.019,
+    0.7210000000000001
+   ],
+   "rotation_deg": [
+    -5.448483499221692,
+    160.0835940061909,
+    0
+   ],
+   "material": "hoodie"
+  },
+  {
+   "name": "forearm_l",
+   "kind": "cylinder",
+   "radius": 0.045,
+   "radius_top": 0.041,
+   "height": 0.1278436545159751,
+   "position": [
+    0.173,
+    0.015,
+    0.5900000000000001
+   ],
+   "rotation_deg": [
+    9.909078784409994,
+    169.93931020467704,
+    0
+   ],
+   "material": "hoodie"
+  },
+  {
+   "name": "hand_l",
+   "kind": "sphere",
+   "radius": 1.0,
+   "position": [
+    0.184,
+    -0.006,
+    0.47800000000000004
+   ],
+   "material": "skin",
+   "scale": [
+    0.03,
+    0.015,
+    0.05
+   ]
+  },
+  {
+   "name": "thigh_l",
+   "kind": "cylinder",
+   "radius": 0.06,
+   "radius_top": 0.04,
+   "height": 0.2524123610285361,
+   "position": [
+    0.07,
+    -0.006,
+    0.43600000000000005
+   ],
+   "rotation_deg": [
+    2.7249402985677134,
+    178.18169703554818,
+    0
+   ],
+   "material": "shorts"
+  },
+  {
+   "name": "shin_l",
+   "kind": "cylinder",
+   "radius": 0.035,
+   "radius_top": 0.027,
+   "height": 0.2332723729891733,
+   "position": [
+    0.076,
+    0.0,
+    0.194
+   ],
+   "rotation_deg": [
+    -5.90526966703461,
+    179.01223960036018,
+    0
+   ],
+   "material": "socks"
+  },
+  {
+   "name": "shoe_l",
+   "kind": "sphere",
+   "radius": 1.0,
+   "position": [
+    0.078,
+    -0.033,
+    0.035
+   ],
+   "material": "shoe",
+   "scale": [
+    0.045,
+    0.095,
+    0.035
+   ]
+  },
+  {
+   "name": "upper_arm_r",
+   "kind": "cylinder",
+   "radius": 0.052,
+   "radius_top": 0.045,
+   "height": 0.1499099729837879,
+   "position": [
+    -0.182,
+    0.008,
+    0.7685
+   ],
+   "rotation_deg": [
+    3.0590631622733,
+    -110.73523393799698,
+    0
+   ],
+   "material": "hoodie"
+  },
+  {
+   "name": "forearm_r",
+   "kind": "cylinder",
+   "radius": 0.045,
+   "radius_top": 0.041,
+   "height": 0.15509996776273038,
+   "position": [
+    -0.262,
+    -0.013,
+    0.817
+   ],
+   "rotation_deg": [
+    12.662839708360634,
+    -7.59464336859145,
+    0
+   ],
+   "material": "hoodie"
+  },
+  {
+   "name": "hand_r",
+   "kind": "sphere",
+   "radius": 1.0,
+   "position": [
+    -0.272,
+    -0.03,
+    0.9420000000000001
+   ],
+   "material": "skin",
+   "scale": [
+    0.03,
+    0.015,
+    0.05
+   ]
+  },
+  {
+   "name": "thigh_r",
+   "kind": "cylinder",
+   "radius": 0.06,
+   "radius_top": 0.04,
+   "height": 0.24904618045655713,
+   "position": [
+    -0.077,
+    -0.016,
+    0.42500000000000004
+   ],
+   "rotation_deg": [
+    7.382356955651514,
+    -174.88958243896877,
+    0
+   ],
+   "material": "shorts"
+  },
+  {
+   "name": "shin_r",
+   "kind": "cylinder",
+   "radius": 0.035,
+   "radius_top": 0.027,
+   "height": 0.22758734586966822,
+   "position": [
+    -0.097,
+    -0.014,
+    0.19
+   ],
+   "rotation_deg": [
+    -9.101332241165675,
+    -175.4057466687336,
+    0
+   ],
+   "material": "socks"
+  },
+  {
+   "name": "shoe_r",
+   "kind": "sphere",
+   "radius": 1.0,
+   "position": [
+    -0.106,
+    -0.040999999999999995,
+    0.035
+   ],
+   "material": "shoe",
+   "scale": [
+    0.045,
+    0.095,
+    0.035
+   ]
+  }
+ ],
+ "cameras": {
+  "hero": {
+   "position": [
+    0.62,
+    -2.7,
+    0.78
+   ],
+   "target": [
+    -0.03,
+    0.0,
+    0.61
+   ],
+   "fov_deg": 26
+  },
+  "face": {
+   "position": [
+    0.22,
+    -1.15,
+    1.0
+   ],
+   "target": [
+    -0.03,
+    -0.02,
+    0.96
+   ],
+   "fov_deg": 24
+  },
+  "back": {
+   "position": [
+    -1.75,
+    1.05,
+    1.05
+   ],
+   "target": [
+    -0.02,
+    0.02,
+    0.64
+   ],
+   "fov_deg": 31
+  }
+ },
+ "production": {
+  "hdri": "studio_small_09_2k.hdr",
+  "hdri_strength": 0.2,
+  "hdri_rot": 30,
+  "backdrop": "#6f8f94",
+  "exposure": -0.4,
+  "sss_scale": 0.004,
+  "skin_rough": 0.5,
+  "hoodie": "#d98a12",
+  "shorts": "#5d7fa8",
+  "shorts_tint": 0.35,
+  "sock_a": "#f2ece0",
+  "sock_b": "#c8473c",
+  "sole": "#ece6da",
+  "tie": "#c8473c",
+  "patch": "#f4efe4",
+  "hair": "#2b1a12",
+  "iris": "#5a3a1e",
+  "iris2": "#b07a3a",
+  "lights": {
+   "scale": 2.2,
+   "key": 26.0,
+   "fill_ratio": 4.0,
+   "rim": 4.0,
+   "key_size": 0.5,
+   "rim_spread": 40.0,
+   "key_dir": [
+    -0.45,
+    -0.5,
+    0.42
+   ],
+   "sweep": 0.0,
+   "face_kick": 0,
+   "hair_rim": 0
+  },
+  "upper": "#c23b32"
+ }
+}
